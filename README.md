@@ -1,5 +1,7 @@
 # Genie 2.0
 
+[How to run Genie](HOW_TO_RUN.md) · [Capabilities and requirements](CAPABILITIES.md) · [Verification results](docs/verification.md)
+
 Genie turns authorized observations and functional requirements into an independently implemented project. Use the local Studio, the Node.js CLI or a local Model Context Protocol server. The design draws on [REA's evidence workflows](https://github.com/morluto/rea) and uses a separate, original implementation.
 
 Genie records what an input establishes, derives a behavioral specification, generates code with a local model and checks the result in disposable containers. Only verified candidates reach `output/`.
