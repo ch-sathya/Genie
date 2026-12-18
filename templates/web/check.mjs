@@ -127,7 +127,31 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e));
+  const started = performance.now();
   await page.goto("http://127.0.0.1:4173");
+  assert(performance.now() - started < 10000, "Startup budget exceeded");
+  const unnamed = await page.evaluate(
+    () =>
+      Array.from(
+        document.querySelectorAll(
+          "button,input:not([type=hidden]),select,textarea",
+        ),
+      ).filter(
+        (el) =>
+          !el.textContent.trim() &&
+          !el.getAttribute("aria-label") &&
+          !el.getAttribute("aria-labelledby") &&
+          !el.labels?.length &&
+          !el.title &&
+          !el.querySelector("img[alt]"),
+      ).length,
+  );
+  assert.equal(unnamed, 0, "Give every interactive control an accessible name");
+  if (existsSync("/browser/node_modules/@sparticuz/chromium")) {
+    const preview = await page.screenshot({ type: "jpeg", quality: 70 });
+    if (preview.length < 300000)
+      console.log("GENIE_PREVIEW " + preview.toString("base64"));
+  }
   for (const [i, q] of JSON.parse(
     readFileSync("checks.json", "utf8"),
   ).entries()) {

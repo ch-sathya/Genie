@@ -34,6 +34,7 @@ import type { Evidence } from "../evidence/types.js";
 
 type Services = {
   model?: Model;
+  inferenceBudget?: { maxTokens: number; modelPath: string };
   submission?: Submission;
   reviewOnly?: boolean;
   verify?: typeof verify;
@@ -101,6 +102,13 @@ export async function execute(
     if (goal === "verified" && s.stage === "verified") s.stage = "generated";
     const { assets, config: c, digest } = approved(s.manifest);
     ensure(digest === s.approval, "Approval changed. Start a new run.");
+    if (services.inferenceBudget) {
+      c.budgets.maxTokens = Math.min(
+        c.budgets.maxTokens,
+        services.inferenceBudget.maxTokens,
+      );
+      c.inference.modelPath = services.inferenceBudget.modelPath;
+    }
     const remaining = c.budgets.maxRuntimeSeconds * 1000 - s.elapsedMs;
     ensure(remaining > 0, "Runtime budget exhausted");
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(remaining)]);

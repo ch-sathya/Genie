@@ -4,7 +4,7 @@ import { contracts, type Command } from "../contracts/index.js";
 import { dispatch } from "../commands/index.js";
 import { message } from "../orchestration/index.js";
 export function server(signal: AbortSignal, builderRun?: string) {
-  const mcp = new McpServer({ name: "genie", version: "0.1.0" });
+  const mcp = new McpServer({ name: "genie", version: "2.0.0" });
   for (const name of Object.keys(contracts) as Command[]) {
     if (
       builderRun &&
@@ -19,7 +19,11 @@ export function server(signal: AbortSignal, builderRun?: string) {
         try {
           if (builderRun && (args as { run?: string }).run !== builderRun)
             throw Error("Run is outside this server's scope");
-          const background = name === "run" || name === "resume";
+          const background =
+            name === "run" ||
+            name === "resume" ||
+            name === "wish" ||
+            name === "skills_create";
           const result = await dispatch(
             name,
             args,

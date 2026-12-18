@@ -1,3 +1,6 @@
+import { executeWish, status, cancelWish, artifact } from "../wishes/index.js";
+import { validated } from "../wishes/approval.js";
+import { skills, loadSkill, applySkill } from "../skills/index.js";
 import { contracts, type Command } from "../contracts/index.js";
 import { type Plan, taskFor } from "../generation/plan.js";
 import { approved } from "../authorization/index.js";
@@ -29,6 +32,34 @@ export async function dispatch(
   };
   async function handle() {
     switch (name) {
+      case "skills_list":
+        return { skills: skills() };
+      case "skills_verify": {
+        const { skill } = contracts.skills_verify.input.parse(input);
+        await applySkill(loadSkill(skill).definition, signal);
+        return { skill, passed: true };
+      }
+      case "wish_status":
+        return status(args.run);
+      case "wish_cancel":
+        return cancelWish(args.run);
+      case "artifacts":
+        return {
+          id: args.run,
+          files: status(args.run).artifacts.map((a) => ({
+            ...a,
+            path: artifact(args.run, a.name),
+          })),
+        };
+      case "skills_create":
+      case "wish": {
+        if (name === "skills_create" && !validated(args.run).request.create)
+          throw Error("Approve skill creation first");
+        const pending = executeWish(args.run, signal);
+        if (!background) return pending;
+        void pending.catch(() => {});
+        return status(args.run);
+      }
       case "doctor":
         return doctor();
       case "validate_authorization":

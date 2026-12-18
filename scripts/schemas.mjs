@@ -1,3 +1,6 @@
+import { Recipe } from "../dist/media/types.js";
+import { Definition } from "../dist/skills/index.js";
+import { Request } from "../dist/wishes/types.js";
 import { z } from "zod";
 import { writeFileSync } from "node:fs";
 import { Config, Manifest } from "../dist/domain/types.js";
@@ -5,6 +8,9 @@ import { Specification } from "../dist/cleanroom/index.js";
 import { contracts } from "../dist/contracts/index.js";
 for (const [name, schema] of Object.entries({
   config: Config,
+  recipe: Recipe,
+  skill: Definition,
+  wish: Request,
   manifest: Manifest,
   specification: Specification,
 })) {

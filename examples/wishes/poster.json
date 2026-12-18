@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "graphic",
+  "format": "png",
+  "width": 640,
+  "height": 360,
+  "background": "#202430",
+  "layers": [
+    {
+      "shape": "ellipse",
+      "x": 320,
+      "y": 180,
+      "width": 280,
+      "height": 280,
+      "color": "#ee7046"
+    },
+    {
+      "shape": "text",
+      "text": "Orbit",
+      "height": 88,
+      "x": 200,
+      "y": 210,
+      "color": "#ffffff"
+    }
+  ]
+}

@@ -134,3 +134,70 @@ export async function isolated(
     throw e;
   }
 }
+
+// Native codecs and renderers only see system libraries and this disposable job.
+export async function native(
+  tool: "ffmpeg" | "ffprobe" | "inkscape" | "blender" | "python3",
+  dir: string,
+  args: string[],
+  outer: AbortSignal,
+  script?: string,
+) {
+  const signal = AbortSignal.any([outer, AbortSignal.timeout(600000)]);
+  signal.throwIfAborted();
+  const flags =
+    "--unshare-all --die-with-parent --new-session --ro-bind /usr /usr --ro-bind /etc/alternatives /etc/alternatives --ro-bind /etc/fonts /etc/fonts --ro-bind /etc/ld.so.cache /etc/ld.so.cache --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --dev /dev --proc /proc --tmpfs /tmp --clearenv --setenv HOME /tmp --setenv PATH /usr/bin:/bin".split(
+      " ",
+    );
+  flags.push(
+    "--setenv",
+    "LC_ALL",
+    "C.UTF-8",
+    "--setenv",
+    "OPENBLAS_NUM_THREADS",
+    "1",
+    "--bind",
+    dir,
+    "/work",
+    "--chdir",
+    "/work",
+  );
+  if (script) flags.push("--ro-bind", script, "/render.py");
+  return new Promise<string>((resolve, reject) => {
+    const proc = spawn(
+      "/usr/bin/bwrap",
+      [
+        ...flags,
+        "/usr/bin/prlimit",
+        "--cpu=900",
+        "--as=8589934592",
+        "--nofile=512",
+        "--fsize=268435456",
+        "--",
+        "/usr/bin/" + tool,
+        ...args,
+      ],
+      {
+        signal,
+        killSignal: "SIGKILL",
+        stdio: ["ignore", "pipe", "pipe"],
+        shell: false,
+      },
+    );
+    let stdout = "",
+      stderr = "";
+    proc.stdout.on("data", (data) => {
+      stdout += data;
+      if (stdout.length > 2000000) proc.kill("SIGKILL");
+    });
+    proc.stderr.on("data", (data) => {
+      stderr = (stderr + data).slice(-2048);
+    });
+    proc.once("error", reject);
+    proc.once("close", (code) =>
+      code === 0
+        ? resolve(stdout)
+        : reject(Error(tool + " failed " + (stderr || stdout.slice(-800)))),
+    );
+  });
+}

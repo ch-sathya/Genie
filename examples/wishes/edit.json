@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "video",
+  "format": "mp4",
+  "width": 320,
+  "height": 180,
+  "fps": 24,
+  "clips": [
+    { "asset": 0, "track": 0, "start": 0, "duration": 1 },
+    {
+      "asset": 1,
+      "track": 1,
+      "start": 0.3,
+      "duration": 0.7,
+      "scale": 0.5,
+      "fadeIn": 0.25,
+      "keyframes": [{ "at": 0.65, "x": 60, "y": -30 }]
+    }
+  ],
+  "titles": [
+    {
+      "text": "In orbit",
+      "start": 0,
+      "duration": 1,
+      "size": 16,
+      "caption": true
+    }
+  ]
+}

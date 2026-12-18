@@ -1,10 +1,33 @@
-# Genie
+# Genie 2.0
 
-Genie turns authorized observations and functional requirements into an independently implemented project. It runs as a Node.js command-line program or a local Model Context Protocol server. The design draws on [REA's evidence workflows](https://github.com/morluto/rea) and uses a separate, original implementation.
+Genie turns authorized observations and functional requirements into an independently implemented project. Use the local Studio, the Node.js CLI or a local Model Context Protocol server. The design draws on [REA's evidence workflows](https://github.com/morluto/rea) and uses a separate, original implementation.
 
 Genie records what an input establishes, derives a behavioral specification, generates code with a local model and checks the result in disposable containers. Only verified candidates reach `output/`.
 
-## Two ways to build
+## Make a wish
+
+On Linux with Node 22+ installed, start the local interface from this checkout.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+node dist/cli/index.js serve
+```
+
+Open the private loopback link printed by Genie. Studio supports attachments, approved follow-ups, progress, local history, a skill library, model selection, resource limits and artifact previews. The integrated video editor runs locally. For the required creative tools and CLI examples, see [Studio and local wishes](docs/wishes.md).
+
+| Goal | Example |
+| --- | --- |
+| Make a still without a model | `genie wish "Create a poster" --recipe examples/wishes/poster.json --approve` |
+| Render a Blender animation | `genie wish "Animate a cube" --recipe examples/wishes/scene.json --approve` |
+| Deliver a finished movie | `genie wish "Trim the first three seconds and fade out" --mode video --file clip.mp4 --approve` |
+| Package a standalone timeline editor | `genie wish "Build a professional video editor" --approve` |
+| Create a reusable skill | `genie skills create revenue "Sum by region" --definition examples/wishes/revenue.json --approve` |
+| Generate a full-stack application | `genie wish "Build an inventory web app" --mode software --approve` |
+
+Free-form generation requires your own GGUF and the isolated inference environment. Explicit creative recipes, the integrated editor and defined table skills can run without weights. Software releases and standalone editor packaging require prepared Docker tools. New local skills are constrained to tested JSON table operations. Genie has no general-purpose plugin installer or automatic publishing.
+
+## Two ways to build software
 
 Use `genie ask "Build a local music player with playlists" --approve` after setup for autonomous generation. For larger projects, add `--plan-only` and hand individual modules to a local coding agent with `genie mcp --builder-run RUN_ID`. Both modes apply the same release checks. See the [workflow guide](docs/large-projects.md) and the [source comparison with REA](docs/rea-comparison.md).
 
@@ -105,7 +128,7 @@ The [configuration schema](configs/schemas/config.json) and [manifest schema](co
 
 Use `--json` for compact output. Logs go to stderr. Successful commands exit 0. Operational failures exit 1, failed readiness checks and CLI usage errors use 2 or the CLI parser's status, and cancellation uses 130.
 
-Register [the stdio example](configs/examples/mcp.json) with a trusted local MCP client. Replace both absolute paths and ensure the client's working directory is the approved workspace. Some clients require a wrapper script to set the working directory. The [18 tool schemas](configs/schemas/tools.json) share validators and handlers with the CLI. MCP cannot grant approval or prepare network dependencies. `genie_run` and `genie_resume` return a run ID for polling while the server remains alive. Use `genie_status`, `genie_cancel` and `genie_report`. Other tools return their result directly. Never connect a hosted client that would forward private results.
+Register [the stdio example](configs/examples/mcp.json) with a trusted local MCP client. Replace both absolute paths and ensure the client's working directory is the approved workspace. Some clients require a wrapper script to set the working directory. The [tool schemas](configs/schemas/tools.json) share validators and handlers with the CLI. MCP cannot grant approval or prepare network dependencies. `genie_run` and `genie_resume` return a run ID for polling while the server remains alive. Use `genie_status`, `genie_cancel` and `genie_report`. For background wishes, use the [wish and skill tools](docs/wishes.md#mcp-and-verification). Never connect a hosted client that would forward private results.
 
 ## Verification and recovery
 
@@ -115,6 +138,7 @@ npm run security
 npm run test:containers
 npm run test:repair
 npm run test:creative
+npm run test:wishes
 ```
 
 The creative fixture verifies a real MCP handoff, audio playback, drawing, undo, persistence and HTTP behavior using scripted model responses. The first command runs type checking, lint, compilation, unit tests, recovery simulations and a real stdio integration test. The remaining commands require the prepared local images and advisory databases. Container tests exercise generated applications and libraries. The repair test supplies scripted model outputs to reproduce a TypeScript error and verifies the correction through the real sandbox and security gates. Test adapters are unavailable through the CLI and MCP.
@@ -123,4 +147,4 @@ Runs retain evidence, designs, source checkpoints, a component inventory, journa
 
 The optional GitHub Actions workflows run only on manual dispatch. Share only reviewed generated code. Dispatching a workflow sends that checkout and resulting artifacts to GitHub. No automatic remote creation, package publication or deployment occurs.
 
-See [architecture](docs/architecture.md), [security boundaries](SECURITY.md) and [contribution guidance](CONTRIBUTING.md).
+See [release verification](docs/verification.md), [architecture](docs/architecture.md), [security boundaries](SECURITY.md) and [contribution guidance](CONTRIBUTING.md).

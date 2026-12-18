@@ -9,6 +9,18 @@ import { db, currentDB } from "../security/index.js";
 export async function doctor() {
   const problems: string[] = [];
   const warnings: string[] = [];
+  for (const name of [
+    "bwrap",
+    "prlimit",
+    "inkscape",
+    "blender",
+    "ffmpeg",
+    "ffprobe",
+    "python3",
+  ]) {
+    if (!existsSync("/usr/bin/" + name))
+      warnings.push("Creative tool unavailable in /usr/bin: " + name);
+  }
   try {
     if (
       settings().project.database === "postgresql" &&

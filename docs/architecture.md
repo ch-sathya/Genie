@@ -39,3 +39,11 @@ The journal follows `created → analyzed → specified → planned → generate
 Runs use a fresh candidate directory and disposable writable container storage. The host candidate is mounted read-only. The full-stack browser test sends requests to an actual local backend through Vite's development proxy. The source repository is published by rename only after authorization is checked again. Keep output and run state on one filesystem.
 
 External operations are limited to explicit preparation and optional, manually dispatched CI. Container images are pinned by digest where specified in the runtime catalog. Database locks and npm package integrity metadata travel with generated code. The retained SBOM is a JSON inventory of resolved packages, ecosystems, versions and license declarations.
+
+## Wishes and Studio
+
+CLI and Studio can approve a wish. MCP can execute an existing approval. Each frontend enters the same coordinator in `src/wishes`. It binds a versioned request to immutable snapshots and resolves a capability using explicit choices, deterministic routing or a local model decision. The software route enters the original engineering pipeline above. Editor packaging uses a fixed subset of source, a pruned npm lockfile and an independent browser smoke test. The Studio process serves checked artifacts and a browser snapshot of generated software. It never imports the generated application into its authenticated origin.
+
+`src/media` defines the versioned scene, vector, audio and timeline contracts, compiles bounded native operations and verifies the outputs. `src/skills` owns the capability catalog, declarative transform language, isolated fixture checks and content-addressed versions. All native launches go through `src/sandbox`. Wish checkpoints record elapsed time, model usage, repair attempts, stages, child engineering run and final hashes. The coordinator copies only declared outputs to a new release directory and atomically renames it. Private snapshots and failed attempts stay outside the delivery tree.
+
+See [Studio and local wishes](wishes.md) for command examples and current limits.

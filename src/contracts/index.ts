@@ -1,3 +1,5 @@
+import { Wish, Artifact } from "../wishes/types.js";
+import { Descriptor, SkillRef } from "../skills/index.js";
 import { z } from "zod";
 import { Specification } from "../cleanroom/index.js";
 import { Plan, Submission, Task } from "../generation/plan.js";
@@ -49,6 +51,36 @@ const page = z.object({
   unknowns: z.array(z.string()),
 });
 export const contracts = {
+  wish: tool("Start or resume an operator-approved local wish", existing, Wish),
+  wish_status: tool("Inspect progress and acceptance results", existing, Wish),
+  wish_cancel: tool(
+    "Cancel a running wish",
+    existing,
+    z.object({ id: runId, cancellationRequested: z.boolean() }),
+  ),
+  artifacts: tool(
+    "Verify and list wish outputs",
+    existing,
+    z.object({
+      id: runId,
+      files: z.array(Artifact.extend({ path: z.string() })),
+    }),
+  ),
+  skills_list: tool(
+    "List installed local skills",
+    z.strictObject({}),
+    z.object({ skills: z.array(Descriptor) }),
+  ),
+  skills_create: tool(
+    "Execute a previously approved skill creation wish",
+    existing,
+    Wish,
+  ),
+  skills_verify: tool(
+    "Run isolated regression cases",
+    z.strictObject({ skill: SkillRef }),
+    z.object({ skill: SkillRef, passed: z.boolean() }),
+  ),
   doctor: tool(
     "Check local readiness",
     z.strictObject({}),

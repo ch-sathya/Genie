@@ -49,8 +49,10 @@ export function create(manifest: string, approval: string) {
   return state.id;
 }
 export function lock(id: string) {
-  const file = path(id, "owner");
   ensure(existsSync(path(id)), "Unknown run");
+  return acquire(path(id, "owner"));
+}
+export function acquire(file: string) {
   if (existsSync(file)) {
     const pid = Number(readFileSync(file, "utf8"));
     ensure(Number.isSafeInteger(pid) && pid > 0, "Invalid run owner");

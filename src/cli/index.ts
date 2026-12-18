@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { wishCli } from "./wish.js";
 import { Command } from "commander";
 import { approveRequest } from "../authorization/request.js";
 import { authorize } from "../authorization/index.js";
@@ -15,7 +16,7 @@ for (const event of ["SIGINT", "SIGTERM"])
 const cli = new Command()
   .name("genie")
   .description("Local clean-room engineering agent")
-  .version("0.1.0")
+  .version("2.0.0")
   .option("--json", "compact JSON output");
 function print(data: unknown) {
   console.log(JSON.stringify(data, null, cli.opts().json ? 0 : 2));
@@ -96,6 +97,7 @@ cli
     serve(control, a.builderRun ? runId.parse(a.builderRun) : undefined),
   );
 for (const name of Object.keys(contracts) as Name[]) {
+  if (name === "wish" || name.startsWith("skills_")) continue;
   const cmd = cli
     .command(name === "create_spec" ? "spec" : name.replaceAll("_", "-"))
     .description(contracts[name].description);
@@ -127,6 +129,7 @@ for (const name of Object.keys(contracts) as Name[]) {
     if ("ready" in result && !result.ready) process.exitCode = 2;
   });
 }
+wishCli(cli, control, print);
 try {
   await cli.parseAsync();
 } catch (e) {

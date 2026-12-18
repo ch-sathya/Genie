@@ -1,0 +1,23 @@
+{
+  "steps": [
+    { "op": "sum", "field": "amount", "by": "region", "as": "total" },
+    { "op": "sort", "field": "total", "descending": true }
+  ],
+  "cases": [
+    {
+      "input": [
+        { "region": "east", "amount": 2 },
+        { "region": "east", "amount": 9 },
+        { "region": "west", "amount": 8 }
+      ],
+      "expected": [
+        { "region": "east", "total": 11 },
+        { "region": "west", "total": 8 }
+      ]
+    },
+    {
+      "input": [{ "region": "a", "amount": -2 }],
+      "expected": [{ "region": "a", "total": -2 }]
+    }
+  ]
+}

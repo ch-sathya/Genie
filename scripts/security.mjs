@@ -11,6 +11,7 @@ const dir = privateFile("self-test/" + randomUUID());
 const files = {};
 for (const folder of [
   "src",
+  "studio",
   "scripts",
   "docker",
   ".github/workflows",

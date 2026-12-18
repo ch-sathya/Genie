@@ -1,6 +1,6 @@
 {
   "name": "genie-engineering-agent",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Local clean-room engineering orchestrator",
   "type": "module",
@@ -11,9 +11,9 @@
     "genie": "dist/cli/index.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/studio.mjs",
     "typecheck": "tsc -p tsconfig.test.json",
-    "lint": "eslint src tests",
+    "lint": "eslint src tests studio",
     "test": "npm run build && vitest run",
     "verify": "npm run typecheck && npm run lint && npm test",
     "security": "npm run build && node scripts/security.mjs",
@@ -21,13 +21,20 @@
     "schemas": "node scripts/schemas.mjs",
     "test:containers": "npm run build && node scripts/containers.mjs",
     "test:repair": "npm run build && node scripts/repair.mjs",
-    "test:creative": "npm run build && node scripts/creative.mjs"
+    "test:creative": "npm run build && node scripts/creative.mjs",
+    "test:wishes": "npm run build && node scripts/wishes.mjs"
   },
   "dependencies": {
     "@lezer/common": "1.5.7",
     "@lezer/python": "1.1.22",
     "@modelcontextprotocol/server": "2.6.0",
     "commander": "14.0.3",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
     "typescript": "5.9.3",
     "yaml": "2.9.1",
     "yauzl": "3.4.0",
@@ -37,6 +44,9 @@
     "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "@types/yauzl": "3.4.0",
     "eslint": "9.39.5",
     "prettier": "3.10.3",

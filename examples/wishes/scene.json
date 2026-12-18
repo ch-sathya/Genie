@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "scene",
+  "format": "mp4",
+  "width": 320,
+  "height": 180,
+  "fps": 8,
+  "duration": 1,
+  "objects": [
+    {
+      "shape": "cube",
+      "location": [0, 0, 0],
+      "color": "#f58451",
+      "rotation": [20, 20, 0]
+    },
+    {
+      "shape": "plane",
+      "location": [0, 0, -1.65],
+      "scale": [15, 15, 1],
+      "spin": 0,
+      "color": "#8877ff"
+    }
+  ]
+}
