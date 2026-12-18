@@ -1,0 +1,49 @@
+{
+  "source": {
+    "backend/app/main.py": "from fastapi import FastAPI, Query\n\napp = FastAPI()\n\n\n@app.get(\"/greet\")\ndef greet(name: str = Query(min_length=1)) -> dict[str, str]:\n    return {\"message\": \"Hello \" + name}\n",
+    "web/src/App.tsx": "import React, {useState} from 'react'\nexport default function App() {\n const [msg,set]=useState('')\n return <><button onClick={async()=>set((await (await fetch('/api/greet?name=River')).json()).message)}>Greet</button><p>{msg}</p></>\n}"
+  },
+  "spec": {
+    "architecture": ["React client with a FastAPI endpoint"],
+    "behaviors": [
+      {
+        "behavior": "Greet by name",
+        "support": [0],
+        "checks": [
+          {
+            "kind": "http",
+            "action": "GET",
+            "target": "/greet?name=River",
+            "input": "",
+            "expected": "Hello River",
+            "status": 200
+          },
+          {
+            "kind": "http",
+            "action": "GET",
+            "target": "/greet?name=",
+            "input": "",
+            "expected": "",
+            "status": 422
+          },
+          {
+            "kind": "ui",
+            "action": "click",
+            "target": "Greet",
+            "input": "",
+            "expected": "",
+            "status": 0
+          },
+          {
+            "kind": "ui",
+            "action": "see",
+            "target": "",
+            "input": "",
+            "expected": "Hello River",
+            "status": 0
+          }
+        ]
+      }
+    ]
+  }
+}

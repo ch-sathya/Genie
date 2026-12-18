@@ -1,0 +1,48 @@
+{
+  "name": "genie-engineering-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local clean-room engineering orchestrator",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "genie": "dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "lint": "eslint src tests",
+    "test": "npm run build && vitest run",
+    "verify": "npm run typecheck && npm run lint && npm test",
+    "security": "npm run build && node scripts/security.mjs",
+    "genie": "node dist/cli/index.js",
+    "schemas": "node scripts/schemas.mjs",
+    "test:containers": "npm run build && node scripts/containers.mjs",
+    "test:repair": "npm run build && node scripts/repair.mjs"
+  },
+  "dependencies": {
+    "@lezer/common": "1.5.7",
+    "@lezer/python": "1.1.22",
+    "@modelcontextprotocol/server": "2.6.0",
+    "commander": "14.0.3",
+    "typescript": "5.9.3",
+    "yaml": "2.9.1",
+    "yauzl": "3.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/yauzl": "3.4.0",
+    "eslint": "9.39.5",
+    "prettier": "3.10.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/linux-x64": "17.12.0-beta.19"
+  }
+}

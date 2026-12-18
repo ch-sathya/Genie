@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "genie": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/Genie/dist/cli/index.js",
+        "mcp"
+      ],
+      "cwd": "/absolute/path/to/approved-workspace"
+    }
+  }
+}

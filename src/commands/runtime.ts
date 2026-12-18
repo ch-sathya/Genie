@@ -1,0 +1,140 @@
+import { chmodSync, mkdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { settings } from "../authorization/index.js";
+import { weights } from "../inference/index.js";
+import { ensure, home, privateFile } from "../domain/fs.js";
+import { docker, images, readiness, mount } from "../sandbox/index.js";
+import { db, currentDB } from "../security/index.js";
+
+export async function doctor() {
+  const problems: string[] = [];
+  const warnings: string[] = [];
+  try {
+    if (
+      settings().project.database === "postgresql" &&
+      !existsSync(
+        join(
+          home,
+          "node_modules/@embedded-postgres/linux-x64/native/bin/postgres",
+        ),
+      )
+    )
+      problems.push("Missing optional PostgreSQL runtime");
+    weights(settings());
+  } catch (e) {
+    problems.push((e as Error).message);
+  }
+  try {
+    await readiness();
+    const controller = await docker(["info", "--format", "{{.CgroupDriver}}"]);
+    if (controller.code || controller.log.trim() === "none")
+      warnings.push(
+        "Docker cgroup delegation is unavailable. Verify CPU, memory and PID enforcement before production use.",
+      );
+    for (const image of Object.values(images)) {
+      const r = await docker([
+        "image",
+        "inspect",
+        "--format",
+        "{{.Id}}",
+        image,
+      ]);
+      if (r.code !== 0) problems.push("Missing " + image);
+    }
+  } catch {
+    problems.push("Rootless Docker unavailable or missing seccomp");
+  }
+  for (const k of ["npm", "PyPI"])
+    if (!currentDB(k))
+      problems.push("Missing or stale " + k + " advisory database");
+  return { ready: !problems.length, node: process.version, problems, warnings };
+}
+export async function prepare(signal: AbortSignal) {
+  const run = async (args: string[]) => {
+    const r = await docker(
+      args,
+      AbortSignal.any([signal, AbortSignal.timeout(900000)]),
+    );
+    ensure(!r.code, "Preparation failed: " + r.log.slice(-600));
+    return r.log;
+  };
+  await readiness(signal);
+  const ca = process.env.CODEX_PROXY_CERT;
+  const opts = ca ? ["--secret", "id=proxy_ca,src=" + ca] : [];
+  for (const target of ["stack", "python"])
+    await run([
+      "build",
+      ...opts,
+      "-f",
+      join(home, "docker/sandbox/Dockerfile"),
+      "--target",
+      target,
+      "-t",
+      "genie-" + target + ":1",
+      home,
+    ]);
+  for (const name of ["semgrep", "osv"])
+    await run([
+      "build",
+      ...opts,
+      "-f",
+      join(
+        home,
+        "docker/security/",
+        name === "osv" ? "osv.Dockerfile" : "Dockerfile",
+      ),
+      "-t",
+      "genie-" + name + ":1",
+      home,
+    ]);
+  await run(["pull", images.secrets]);
+
+  mkdirSync(privateFile("db"), { recursive: true, mode: 0o700 });
+  chmodSync(db(), 0o777);
+  const certs = "/etc/ssl/certs/ca-certificates.crt";
+  ensure(
+    existsSync(certs),
+    "Linux CA bundle required for advisory preparation",
+  );
+  const logs = await run([
+    "run",
+    "--rm",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--user=1000:1000",
+    "--tmpfs",
+    "/tmp:size=800m",
+    "-e",
+    "HOME=/db",
+    "-e",
+    "XDG_CACHE_HOME=/db",
+    "-e",
+    "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/db",
+    "-e",
+    "SSL_CERT_FILE=/ca.pem",
+    ...mount(certs, "/ca.pem"),
+    ...mount(db(), "/db", true),
+    ...mount(
+      join(home, "templates/library/package-lock.json"),
+      "/catalog/package-lock.json",
+    ),
+    ...mount(join(home, "templates/python-api/uv.lock"), "/catalog/uv.lock"),
+    images.osv,
+    "scan",
+    "source",
+    "--offline",
+    "--download-offline-databases",
+    "-L",
+    "/catalog/package-lock.json",
+    "-L",
+    "/catalog/uv.lock",
+  ]);
+  ensure(
+    !logs.includes("could not load db") &&
+      currentDB("npm") &&
+      currentDB("PyPI"),
+    "Database preparation incomplete",
+  );
+  await run(["pull", images.llama]);
+  return doctor();
+}

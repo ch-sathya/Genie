@@ -1,0 +1,1 @@
+Provide a task list. Users can create a task with a nonempty title, see all saved tasks and complete an existing task. Show completed tasks distinctly. Reject empty titles. Persist updates across restarts.

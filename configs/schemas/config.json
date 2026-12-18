@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9 -]{0,45}$"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^@[a-z][a-z0-9-]{0,40}$"
+        },
+        "trademarks": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "web",
+            "api",
+            "fullstack",
+            "library"
+          ]
+        },
+        "frontend": {
+          "type": "string",
+          "enum": [
+            "react-typescript",
+            "react-javascript"
+          ]
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "fastapi",
+            "node-typescript",
+            "node-javascript"
+          ]
+        },
+        "database": {
+          "type": "string",
+          "enum": [
+            "sqlite",
+            "postgresql"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "namespace",
+        "trademarks",
+        "target",
+        "frontend",
+        "backend",
+        "database"
+      ],
+      "additionalProperties": false
+    },
+    "branding": {
+      "type": "object",
+      "properties": {
+        "primaryColor": {
+          "type": "string",
+          "pattern": "^#[\\da-fA-F]{6}$"
+        },
+        "secondaryColor": {
+          "type": "string",
+          "pattern": "^#[\\da-fA-F]{6}$"
+        },
+        "logo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "forbiddenTerms": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      },
+      "required": [
+        "primaryColor",
+        "secondaryColor",
+        "logo",
+        "forbiddenTerms"
+      ],
+      "additionalProperties": false
+    },
+    "inference": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "const": "llama.cpp"
+        },
+        "modelPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "network": {
+          "type": "boolean",
+          "const": false
+        }
+      },
+      "required": [
+        "provider",
+        "modelPath",
+        "network"
+      ],
+      "additionalProperties": false
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "requireAuthorization": {
+          "type": "boolean",
+          "const": true
+        },
+        "sandbox": {
+          "type": "string",
+          "const": "docker"
+        },
+        "failClosed": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "requireAuthorization",
+        "sandbox",
+        "failClosed"
+      ],
+      "additionalProperties": false
+    },
+    "budgets": {
+      "type": "object",
+      "properties": {
+        "maxRepairAttempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "maxRuntimeSeconds": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 86400
+        },
+        "maxTokens": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 2000000
+        },
+        "commandSeconds": {
+          "default": 600,
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 3600
+        }
+      },
+      "required": [
+        "maxRepairAttempts",
+        "maxRuntimeSeconds",
+        "maxTokens",
+        "commandSeconds"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "project",
+    "branding",
+    "inference",
+    "security",
+    "budgets"
+  ],
+  "additionalProperties": false
+}

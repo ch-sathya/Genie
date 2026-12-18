@@ -1,0 +1,10 @@
+**
+!templates/
+!templates/library/
+!templates/library/package*.json
+!templates/python-api/
+!templates/python-api/uv.lock
+!templates/python-api/pyproject.toml
+!docker/
+!docker/sandbox/
+!docker/sandbox/*

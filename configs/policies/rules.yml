@@ -1,0 +1,36 @@
+rules:
+  - id: unsafe-runtime
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Avoid dynamic execution and shell commands.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: require("child_process")
+      - pattern: $E.innerHTML = $X
+      - pattern: $DB.query($Q + $X, ...)
+  - id: unsafe-python
+    languages: [python]
+    severity: ERROR
+    message: Avoid dynamic execution, insecure deserialization and interpolated queries.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+      - pattern: pickle.loads(...)
+      - pattern: os.system(...)
+      - pattern: $C.execute(f"...", ...)
+  - id: unsafe-import
+    # Only the sandbox adapter is allowed to launch Docker via child_process.
+    paths:
+      exclude: ["**/src/sandbox/index.ts"]
+    languages: [generic]
+    severity: ERROR
+    message: Generated code cannot manage processes or bypass checks.
+    pattern-regex: '(child_process|subprocess|dangerouslySetInnerHTML|document\.write\(|__import__\()'
+  - id: shell-execution
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Pass arguments directly without shell interpretation.
+    pattern-either:
+      - pattern: "spawn(..., { ..., shell: true, ... })"
+      - pattern: "execSync(...)"

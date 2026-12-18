@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "Willow",
+    "namespace": "@willow",
+    "trademarks": [],
+    "target": "fullstack",
+    "frontend": "react-typescript",
+    "backend": "fastapi",
+    "database": "sqlite"
+  },
+  "branding": {
+    "primaryColor": "#4F46E5",
+    "secondaryColor": "#0F172A",
+    "logo": null,
+    "forbiddenTerms": []
+  },
+  "inference": {
+    "provider": "llama.cpp",
+    "modelPath": "./models/model.gguf",
+    "network": false
+  },
+  "security": {
+    "requireAuthorization": true,
+    "sandbox": "docker",
+    "failClosed": true
+  },
+  "budgets": {
+    "maxRepairAttempts": 5,
+    "maxRuntimeSeconds": 3600,
+    "maxTokens": 250000,
+    "commandSeconds": 600
+  }
+}

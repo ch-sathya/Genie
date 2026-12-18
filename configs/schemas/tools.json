@@ -1,0 +1,1270 @@
+[
+  {
+    "name": "genie_doctor",
+    "description": "Check local readiness",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "ready": {
+          "type": "boolean"
+        },
+        "node": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ready",
+        "node",
+        "problems",
+        "warnings"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_validate_authorization",
+    "description": "Validate an existing approval",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "manifest"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "approval": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_analyze",
+    "description": "Extract evidence for an approved manifest",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "manifest"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_get_evidence",
+    "description": "Read a bounded page of evidence",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "offset": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "limit": {
+          "default": 20,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "run",
+        "offset",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "total": {
+          "type": "number"
+        },
+        "offset": {
+          "type": "number"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "artifact": {
+                "type": "string"
+              },
+              "location": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "observation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "artifact",
+              "location",
+              "method",
+              "observation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "inferred": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "relation": {
+                "type": "string"
+              },
+              "support": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "relation",
+              "support"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "total",
+        "offset",
+        "facts",
+        "inferred",
+        "limitations",
+        "unknowns"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_create_spec",
+    "description": "Derive an independent behavioral specification",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "architecture": {
+              "minItems": 1,
+              "maxItems": 24,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              }
+            },
+            "behaviors": {
+              "minItems": 1,
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "behavior": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  },
+                  "support": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "checks": {
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "http",
+                            "ui",
+                            "function"
+                          ]
+                        },
+                        "action": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "target": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "input": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "expected": {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        "status": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 599
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "action",
+                        "target",
+                        "input",
+                        "expected",
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "behavior",
+                  "support",
+                  "checks"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "architecture",
+            "behaviors"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks",
+        "spec"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_generate",
+    "description": "Generate a candidate repository",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_verify",
+    "description": "Run checks and bounded repairs",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_run",
+    "description": "Start the autonomous workflow",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "manifest"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_status",
+    "description": "Get run state and progress",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_resume",
+    "description": "Continue from the last checkpoint",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_cancel",
+    "description": "Request cancellation",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "cancellationRequested": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "cancellationRequested"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_rollback",
+    "description": "Restore the previous unpublished checkpoint",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "genie_report",
+    "description": "Read the verification report",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "created",
+            "analyzed",
+            "specified",
+            "generated",
+            "verified",
+            "finalized"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "failed",
+            "cancelled",
+            "paused",
+            "completed"
+          ]
+        },
+        "tokens": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "elapsedMs": {
+          "type": "number"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "error": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "passed",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "status",
+        "tokens",
+        "attempts",
+        "elapsedMs",
+        "revision",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

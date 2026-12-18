@@ -1,0 +1,15 @@
+{
+  "basis": "owned",
+  "permission": "Original demonstration fixtures provided with Genie",
+  "purpose": "local-clean-room",
+  "inputs": [
+    {
+      "path": "examples/requirements.md",
+      "role": "requirements"
+    },
+    {
+      "path": "examples/behavior.json",
+      "role": "reference"
+    }
+  ]
+}
