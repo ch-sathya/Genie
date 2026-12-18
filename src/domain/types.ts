@@ -71,6 +71,7 @@ export const stages = [
   "created",
   "analyzed",
   "specified",
+  "planned",
   "generated",
   "verified",
   "finalized",
@@ -88,6 +89,7 @@ export interface State {
   error?: string;
   output?: string;
   revision: number;
+  modules?: { completed: number; total: number };
   checks: Check[];
 }
 export type Check = { name: string; passed: boolean; detail: string };

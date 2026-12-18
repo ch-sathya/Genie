@@ -1,0 +1,11 @@
+{
+  "basis": "owned",
+  "permission": "Original Genie example request",
+  "purpose": "local-clean-room",
+  "inputs": [
+    {
+      "path": "examples/editor.md",
+      "role": "requirements"
+    }
+  ]
+}

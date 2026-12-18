@@ -173,7 +173,17 @@ export async function analyze(
       else add("$", "structure", "Fields: " + Object.keys(doc).join(", "));
     } else {
       body.split(/\r?\n/).forEach((line, i) => {
-        if (line.trim()) add("line " + (i + 1), a.role, line.trim());
+        for (let offset = 0; offset < line.length; offset += 1800) {
+          const value = line.slice(offset, offset + 1800).trim();
+          if (value)
+            add(
+              "line " +
+                (i + 1) +
+                (line.length > 1800 ? " offset " + offset : ""),
+              a.role,
+              value,
+            );
+        }
       });
     }
     if (start === facts.length)

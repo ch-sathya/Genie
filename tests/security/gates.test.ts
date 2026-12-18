@@ -104,3 +104,19 @@ it("does not accept remote inference or an unbounded budget", () => {
       .success,
   ).toBe(false);
 });
+
+it("authorizes only the literal prompt text and never follows mentioned paths", async () => {
+  const { approveRequest } = await import("../../src/authorization/request.js");
+  const { dirname } = await import("node:path");
+  const text = "Show a list including ./private.txt";
+  const m = approveRequest(text);
+  try {
+    const inputs = approved(m).assets;
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]!.bytes.toString()).toBe(text);
+    expect(inputs[0]!.role).toBe("requirements");
+  } finally {
+    rmSync(dirname(local(m)), { recursive: true });
+    rmSync(privateFile("approvals/" + hash(m) + ".json"));
+  }
+});

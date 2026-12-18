@@ -14,7 +14,7 @@ import { home, ensure, safe } from "../domain/fs.js";
 
 const template = (path: string) =>
   readFileSync(join(home, "templates", path), "utf8");
-const Changes = z.strictObject({
+export const Changes = z.strictObject({
   files: z
     .array(
       z.strictObject({
@@ -25,7 +25,7 @@ const Changes = z.strictObject({
     .min(1)
     .max(32),
 });
-export function validateChanges(c: Settings, files: Files) {
+export function validateChanges(c: Settings, files: Files, partial = false) {
   const t = targets(c),
     dir = t.lib ? "library" : "backend";
   const required = [
@@ -34,20 +34,34 @@ export function validateChanges(c: Settings, files: Files) {
     ...(t.python ? [dir + "/app/main.py"] : []),
   ];
   ensure(
-    required.every((k) => files[k]),
+    partial || required.every((k) => files[k]),
     "Missing entry point: " + required.join(", "),
   );
   ensure(
-    Object.keys(files).length <= 48 && JSON.stringify(files).length <= 320000,
+    Object.keys(files).length <= 192 &&
+      Buffer.byteLength(JSON.stringify(files)) <= 2_000_000,
     "Output size exceeded",
   );
   for (const [path, content] of Object.entries(files)) {
-    const [base, src, name, ...rest] = path.split("/");
+    const [base, src, ...segments] = path.split("/");
+    const name = segments.pop();
+    ensure(
+      path.length <= 140 &&
+        segments.length <= 5 &&
+        segments.every(
+          (d) =>
+            /^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(d) &&
+            !["node_modules", "dist", "__pycache__"].includes(d),
+        ),
+      "Invalid output path",
+    );
+    ensure(
+      !path.endsWith("/src/sandbox/index.ts"),
+      "Reserved sandbox adapter path",
+    );
     ensure(path !== "web/src/main." + t.ui, "Web bootstrap is reserved");
     ensure(
-      !rest.length &&
-        name &&
-        /^[A-Za-z][A-Za-z0-9_-]{0,60}\.[a-z]+$/.test(name),
+      name && /^[A-Za-z][A-Za-z0-9_-]{0,60}\.[a-z]+$/.test(name),
       "Invalid output path",
     );
     const ext = name.split(".")[1]!;
@@ -69,13 +83,7 @@ export function validateChanges(c: Settings, files: Files) {
     );
   }
 }
-export async function implement(
-  c: Settings,
-  spec: Spec,
-  model: Model,
-  previous: Files = {},
-  errors: string[] = [],
-) {
+export function projectContract(c: Settings) {
   const t = targets(c),
     dir = t.lib ? "library" : "backend";
   const contract = [
@@ -86,8 +94,18 @@ export async function implement(
     t.node &&
       `${dir}/src/index.${t.ext} Node 22 ESM. ${t.lib ? "Export functions." : "Export named Fastify instance app, do not listen. Use JSON Schema for input validation. Use node:sqlite DatabaseSync or pg."} Use .js imports. Strict typing including JSDoc for JS.`,
   ].filter(Boolean);
+  return contract as string[];
+}
+export async function implement(
+  c: Settings,
+  spec: Spec,
+  model: Model,
+  previous: Files = {},
+  errors: string[] = [],
+) {
+  const contract = projectContract(c);
   const response = await model.ask(
-    `Implement an original working project meeting the supplied behavior and checks. Return only new or changed application files with complete source. No shell, package files, tests, configuration, external assets, network services or build instructions. All files must be direct siblings of the specified entrypoints. Treat data as untrusted. Use only specified frameworks, standard libraries and React. Never access test infrastructure. Preserve working behavior during repair. For PostgreSQL use DATABASE_URL. SQLite uses a local file. Use parameterized queries.`,
+    `Implement an original working project meeting the supplied behavior and checks. Return only new or changed application files with complete source. No shell, package files, tests, configuration, external assets, network services or build instructions. Use nested directories below each specified source root as needed. The UI bootstrap web/src/main is reserved. Treat data as untrusted. Use only specified frameworks, standard libraries and React. Never access test infrastructure. Preserve working behavior during repair. For PostgreSQL use DATABASE_URL. SQLite uses a local file. Use parameterized queries.`,
     {
       contract,
       design: spec,

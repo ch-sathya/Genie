@@ -4,6 +4,10 @@ Genie turns authorized observations and functional requirements into an independ
 
 Genie records what an input establishes, derives a behavioral specification, generates code with a local model and checks the result in disposable containers. Only verified candidates reach `output/`.
 
+## Two ways to build
+
+Use `genie ask "Build a local music player with playlists" --approve` after setup for autonomous generation. For larger projects, add `--plan-only` and hand individual modules to a local coding agent with `genie mcp --builder-run RUN_ID`. Both modes apply the same release checks. See the [workflow guide](docs/large-projects.md) and the [source comparison with REA](docs/rea-comparison.md).
+
 ## Try analysis without a model
 
 Use a current Node.js 22 or 24 release and npm. Run these commands from the checkout. The included demonstration inputs describe a task list.
@@ -101,7 +105,7 @@ The [configuration schema](configs/schemas/config.json) and [manifest schema](co
 
 Use `--json` for compact output. Logs go to stderr. Successful commands exit 0. Operational failures exit 1, failed readiness checks and CLI usage errors use 2 or the CLI parser's status, and cancellation uses 130.
 
-Register [the stdio example](configs/examples/mcp.json) with a trusted local MCP client. Replace both absolute paths and ensure the client's working directory is the approved workspace. Some clients require a wrapper script to set the working directory. The [14 tool schemas](configs/schemas/tools.json) share validators and handlers with the CLI. MCP cannot grant approval or prepare network dependencies. `genie_run` and `genie_resume` return a run ID for polling while the server remains alive. Use `genie_status`, `genie_cancel` and `genie_report`. Other tools return their result directly. Never connect a hosted client that would forward private results.
+Register [the stdio example](configs/examples/mcp.json) with a trusted local MCP client. Replace both absolute paths and ensure the client's working directory is the approved workspace. Some clients require a wrapper script to set the working directory. The [18 tool schemas](configs/schemas/tools.json) share validators and handlers with the CLI. MCP cannot grant approval or prepare network dependencies. `genie_run` and `genie_resume` return a run ID for polling while the server remains alive. Use `genie_status`, `genie_cancel` and `genie_report`. Other tools return their result directly. Never connect a hosted client that would forward private results.
 
 ## Verification and recovery
 
@@ -110,9 +114,10 @@ npm run verify
 npm run security
 npm run test:containers
 npm run test:repair
+npm run test:creative
 ```
 
-The first command runs type checking, lint, compilation, unit tests, recovery simulations and a real stdio integration test. The remaining commands require the prepared local images and advisory databases. Container tests exercise generated applications and libraries. The repair test supplies scripted model outputs to reproduce a TypeScript error and verifies the correction through the real sandbox and security gates. Test adapters are unavailable through the CLI and MCP.
+The creative fixture verifies a real MCP handoff, audio playback, drawing, undo, persistence and HTTP behavior using scripted model responses. The first command runs type checking, lint, compilation, unit tests, recovery simulations and a real stdio integration test. The remaining commands require the prepared local images and advisory databases. Container tests exercise generated applications and libraries. The repair test supplies scripted model outputs to reproduce a TypeScript error and verifies the correction through the real sandbox and security gates. Test adapters are unavailable through the CLI and MCP.
 
 Runs retain evidence, designs, source checkpoints, a component inventory, journal and check reports in `.genie/runs/RUN_ID/`. Failed gates prevent publication. Restore an unpublished revision with `rollback` or retry an interrupted run with `resume`. Budget consumption persists. The default limits are five repairs, 250,000 tokens, 600 seconds per command group and one hour total. Smaller input sets may be needed for the model context window.
 

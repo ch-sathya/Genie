@@ -1,4 +1,5 @@
 import { contracts, type Command } from "../contracts/index.js";
+import { type Plan, taskFor } from "../generation/plan.js";
 import { approved } from "../authorization/index.js";
 import { doctor } from "./runtime.js";
 import { json } from "../domain/fs.js";
@@ -21,6 +22,7 @@ export async function dispatch(
   const contract = contracts[name];
   const args = contract.input.parse(input) as {
     manifest: string;
+    module?: number;
     run: string;
     offset?: number;
     limit?: number;
@@ -31,6 +33,20 @@ export async function dispatch(
         return doctor();
       case "validate_authorization":
         return { approval: approved(args.manifest).digest };
+      case "task":
+        return taskFor(args.run, args.module);
+      case "submit": {
+        const { run: id, ...submission } = contracts.submit.input.parse(input);
+        return run(id, "generated", signal, {
+          progress,
+          submission,
+        });
+      }
+      case "review":
+        return run(args.run, "verified", signal, {
+          progress,
+          reviewOnly: true,
+        });
       case "get_evidence":
         return evidencePage(args.run, args.offset, args.limit);
       case "status":
@@ -49,6 +65,7 @@ export async function dispatch(
           {
             analyze: "analyzed",
             create_spec: "specified",
+            plan: "planned",
             generate: "generated",
             verify: "verified",
             run: "finalized",
@@ -65,6 +82,8 @@ export async function dispatch(
           return state;
         }
         const state = await run(id, goal, signal, { progress });
+        if (name === "plan")
+          return { ...state, plan: json<Plan>(path(id, "plan.json")) };
         if (name === "create_spec")
           return {
             ...state,

@@ -7,6 +7,17 @@ import { redact } from "../analysis/index.js";
 import { specify } from "../cleanroom/index.js";
 import { brand, boundary } from "../branding/index.js";
 import { implement, scaffold, materialize } from "../generation/index.js";
+import {
+  Plan,
+  designPlan,
+  validatePlan,
+  makeTask,
+  acceptModule,
+  loadSource,
+  selectRepair,
+  writeModule,
+  type Submission,
+} from "../generation/plan.js";
 import { verify } from "../verification/index.js";
 import { inventory } from "../security/index.js";
 import { llama } from "../inference/index.js";
@@ -23,6 +34,8 @@ import type { Evidence } from "../evidence/types.js";
 
 type Services = {
   model?: Model;
+  submission?: Submission;
+  reviewOnly?: boolean;
   verify?: typeof verify;
   progress?: (s: State) => void;
 };
@@ -30,7 +43,9 @@ export function begin(manifest: string) {
   const { digest } = approved(manifest);
   return create(manifest, digest);
 }
+class RunFailure extends Error {}
 export function message(e: unknown) {
+  if (e instanceof RunFailure) return e.message;
   if (e instanceof SyntaxError) return "Invalid JSON or input format";
   return redact(e instanceof Error ? e.message : "Operation failed").slice(
     0,
@@ -70,6 +85,18 @@ export async function execute(
   const unlock = lock(id);
   try {
     const s = read(id);
+    if (services.submission)
+      ensure(
+        s.modules && s.stage !== "finalized",
+        "Plan an unpublished run first",
+      );
+    if (services.reviewOnly)
+      ensure(
+        s.revision > 0 && s.stage !== "finalized",
+        "Submit all modules before review",
+      );
+    if (goal === "planned" && s.revision && !s.modules)
+      throw Error("This run used direct generation. Start a new plan.");
     if (s.stage === "finalized") return s;
     if (goal === "verified" && s.stage === "verified") s.stage = "generated";
     const { assets, config: c, digest } = approved(s.manifest);
@@ -106,26 +133,68 @@ export async function execute(
           json<Evidence>(path(id, "evidence.json")).id === evidence.id,
           "Evidence mismatch",
         );
-      if (done() && goal !== "verified") return s;
+      if (done() && goal !== "verified" && !services.submission) return s;
       if (s.stage === "analyzed") {
         const cleaned = await specify(evidence, files, c, model);
         save(path(id, "design.json"), cleaned);
         advance("specified");
       }
-      if (done() && goal !== "verified") return s;
+      if (done() && goal !== "verified" && !services.submission) return s;
       const { spec, denied } = json<Awaited<ReturnType<typeof specify>>>(
         path(id, "design.json"),
       );
       const check = boundary(files, denied);
       check(JSON.stringify({ spec, brand: brand(c) }));
-      let source: Files = s.revision
-        ? json(path(id, "revision-" + s.revision + ".json"))
-        : {};
+      if (
+        s.stage === "specified" &&
+        (goal === "planned" || spec.behaviors.length > 1)
+      ) {
+        const plan = await designPlan(c, spec, model);
+        check(JSON.stringify(plan));
+        save(path(id, "plan.json"), plan);
+        s.modules = { completed: 0, total: plan.modules.length };
+        advance("planned");
+        if (goal === "planned") return s;
+      }
+      const plan = s.modules
+        ? Plan.parse(json(path(id, "plan.json")))
+        : undefined;
+      if (plan) {
+        validatePlan(plan, c, spec);
+        check(JSON.stringify(plan));
+      }
+      let source: Files = loadSource(s);
+      let submission = services.submission;
+      if (plan && s.modules && !s.revision) {
+        while (s.modules.completed < s.modules.total) {
+          deadline.throwIfAborted();
+          const i = s.modules.completed;
+          const task = makeTask(s, plan, spec, c, source, i);
+          const patch = acceptModule(
+            task,
+            submission ?? (await writeModule(task, model)),
+            c,
+            check,
+          );
+          deadline.throwIfAborted();
+          Object.assign(source, patch);
+          save(path(id, "module-" + i + ".json"), patch);
+          s.modules.completed++;
+          checkpoint();
+          if (submission && s.modules.completed < s.modules.total) return s;
+        }
+        scaffold(c, spec, source);
+        save(path(id, "revision-1.json"), source);
+        s.revision = 1;
+        s.checks = [];
+        advance("generated");
+        submission = undefined;
+      }
       let problems: string[] = [];
       const failures = new Set<string>();
       for (;;) {
         deadline.throwIfAborted();
-        if (!s.revision || problems.length) {
+        if (!s.revision || problems.length || submission) {
           if (problems.length) {
             ensure(
               s.attempts < c.budgets.maxRepairAttempts,
@@ -134,7 +203,27 @@ export async function execute(
             s.attempts++;
             checkpoint();
           }
-          const next = await implement(c, spec, model, source, problems);
+          let next: Files;
+          if (plan) {
+            const i =
+              submission?.module ?? (await selectRepair(plan, problems, model));
+            const task = makeTask(s, plan, spec, c, source, i);
+            const patch = acceptModule(
+              task,
+              submission ?? (await writeModule(task, model)),
+              c,
+              check,
+            );
+            if (submission) {
+              ensure(
+                s.attempts < c.budgets.maxRepairAttempts,
+                "Repair budget exhausted",
+              );
+              s.attempts++;
+              submission = undefined;
+            }
+            next = { ...source, ...patch };
+          } else next = await implement(c, spec, model, source, problems);
           check(JSON.stringify(next));
           for (const value of Object.values(next)) check(value);
           ensure(
@@ -192,6 +281,10 @@ export async function execute(
           checkpoint();
           const failed = checks.filter((v) => !v.passed);
           if (failed.length) {
+            if (services.reviewOnly)
+              throw Error(
+                "Verification failed. Inspect report and submit a correction.",
+              );
             ensure(
               !failed.some(
                 (v) => v.name === "dependencies" || /exit 125/.test(v.detail),
@@ -204,6 +297,13 @@ export async function execute(
             failures.add(code);
             continue;
           }
+          ensure(
+            checks.some(
+              (v) =>
+                v.name === "build-types-lint-acceptance" || v.name === "build",
+            ),
+            "No verified build",
+          );
           advance("verified");
           if (goal === "finalized") {
             ensure(
@@ -229,7 +329,7 @@ export async function execute(
     } catch (e) {
       s.error = message(e);
       s.status = signal.aborted ? "cancelled" : "failed";
-      throw Error("Run " + id + ": " + s.error);
+      throw new RunFailure("Run " + id + ": " + s.error);
     } finally {
       if (s.status === "running") s.status = "paused";
       checkpoint();

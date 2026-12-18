@@ -11,7 +11,10 @@ flowchart TD
   Parsers --> Evidence
   Evidence --> Analyst[Local analyst session]
   Analyst --> Boundary[Clean specification and acceptance checks]
-  Boundary --> Generator[Fresh local generation session]
+  Boundary --> Planner[Behavior and module plan]
+  Planner --> Generator[Fresh local generation session]
+  Planner --> Builder[Run-scoped local coding agent]
+  Builder --> Candidate
   Generator --> Candidate[Validated source revision]
   Candidate --> Gates[License, IP, secret, SAST and dependency checks]
   Gates --> Build[Offline build and acceptance tests]
@@ -31,7 +34,7 @@ Each model invocation starts an isolated llama.cpp server with a read-only GGUF 
 
 ## Execution and failure handling
 
-The journal follows `created → analyzed → specified → generated → verified → finalized`. At each transition an atomic JSON checkpoint replaces the current state. Repairs create numbered source revisions. A process lock prevents ordinary simultaneous writers. Stale owners can be reclaimed after the process exits. Cancellation interrupts active subprocesses and removes their containers. An abrupt machine shutdown may leave a staging directory or detached container, so inspect local state before reclaiming disk.
+The journal follows `created → analyzed → specified → planned → generated → verified → finalized`. Direct single-behavior runs can skip the planning stage. See [module handoff and repair](large-projects.md). At each transition an atomic JSON checkpoint replaces the current state. Repairs create numbered source revisions. A process lock prevents ordinary simultaneous writers. Stale owners can be reclaimed after the process exits. Cancellation interrupts active subprocesses and removes their containers. An abrupt machine shutdown may leave a staging directory or detached container, so inspect local state before reclaiming disk.
 
 Runs use a fresh candidate directory and disposable writable container storage. The host candidate is mounted read-only. The full-stack browser test sends requests to an actual local backend through Vite's development proxy. The source repository is published by rename only after authorization is checked again. Keep output and run state on one filesystem.
 

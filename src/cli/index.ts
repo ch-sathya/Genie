@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { Command } from "commander";
+import { approveRequest } from "../authorization/request.js";
 import { authorize } from "../authorization/index.js";
-import { initialConfig } from "../domain/fs.js";
+import { initialConfig, local, readBounded } from "../domain/fs.js";
+import { runId } from "../domain/types.js";
 import { contracts, type Command as Name } from "../contracts/index.js";
 import { dispatch } from "../commands/index.js";
 import { prepare } from "../commands/runtime.js";
@@ -18,6 +20,51 @@ const cli = new Command()
 function print(data: unknown) {
   console.log(JSON.stringify(data, null, cli.opts().json ? 0 : 2));
 }
+cli
+  .command("ask <prompt>")
+  .description(
+    "Build from an operator-authored text request. Use - to read stdin",
+  )
+  .requiredOption(
+    "--approve",
+    "I own and approve only the supplied prompt for local implementation",
+  )
+  .option("--plan-only", "Stop after creating a module plan")
+  .action(async (text: string, options: { planOnly?: boolean }) => {
+    if (text === "-") {
+      text = "";
+      process.stdin.setEncoding("utf8");
+      for await (const chunk of process.stdin) {
+        text += chunk;
+        if (Buffer.byteLength(text) > 65536)
+          throw Error("Request exceeds 64 KiB");
+      }
+    }
+    const manifest = approveRequest(text);
+    const report = (s: { id: string; stage: string }) => {
+      if (!cli.opts().json) console.error(s.id, s.stage);
+    };
+    if (options.planOnly) {
+      const state = await dispatch(
+        "analyze",
+        { manifest },
+        control.signal,
+        false,
+        report,
+      );
+      if (!("id" in state)) throw Error("Missing run ID");
+      print(
+        await dispatch(
+          "plan",
+          { run: state.id },
+          control.signal,
+          false,
+          report,
+        ),
+      );
+    } else
+      print(await dispatch("run", { manifest }, control.signal, false, report));
+  });
 cli
   .command("init")
   .description("Initialize configuration in this directory")
@@ -41,7 +88,13 @@ cli
 cli
   .command("mcp")
   .description("Run MCP on stdio")
-  .action(() => serve(control));
+  .option(
+    "--builder-run <uuid>",
+    "Restrict this server to implementation work on one planned run",
+  )
+  .action((a) =>
+    serve(control, a.builderRun ? runId.parse(a.builderRun) : undefined),
+  );
 for (const name of Object.keys(contracts) as Name[]) {
   const cmd = cli
     .command(name === "create_spec" ? "spec" : name.replaceAll("_", "-"))
@@ -49,12 +102,25 @@ for (const name of Object.keys(contracts) as Name[]) {
   if ("manifest" in contracts[name].input.shape)
     cmd.requiredOption("--manifest <path>");
   if ("run" in contracts[name].input.shape) cmd.requiredOption("--run <uuid>");
+  if (name === "task")
+    cmd.option("--module <index>", "zero-based module index", Number);
+  if (name === "submit")
+    cmd.requiredOption("--changes <path>", "JSON with module, base and files");
   if (name === "get_evidence")
     cmd
       .option("--offset <index>", "page offset", Number)
       .option("--limit <count>", "page size", Number);
   cmd.action(async (args) => {
-    const result = await dispatch(name, args, control.signal, false, (s) => {
+    const input =
+      name === "submit"
+        ? {
+            ...JSON.parse(
+              readBounded(local(args.changes), 1_000_000).toString(),
+            ),
+            run: args.run,
+          }
+        : args;
+    const result = await dispatch(name, input, control.signal, false, (s) => {
       if (!cli.opts().json) console.error(s.id, s.stage, s.status);
     });
     print(result);

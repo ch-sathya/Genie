@@ -72,7 +72,14 @@ export function rollback(id: string) {
     ensure(s.stage !== "finalized", "Published repositories are immutable");
     if (s.revision > 0) {
       s.revision--;
-      s.stage = s.revision ? "generated" : "specified";
+      s.stage = s.revision ? "generated" : s.modules ? "planned" : "specified";
+      if (!s.revision && s.modules) s.modules.completed--;
+    } else if (s.stage === "planned" && s.modules) {
+      if (s.modules.completed > 0) s.modules.completed--;
+      else {
+        delete s.modules;
+        s.stage = "specified";
+      }
     } else if (s.stage === "specified") s.stage = "analyzed";
     else if (s.stage === "analyzed") s.stage = "created";
     else throw Error("No previous checkpoint");

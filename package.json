@@ -20,7 +20,8 @@
     "genie": "node dist/cli/index.js",
     "schemas": "node scripts/schemas.mjs",
     "test:containers": "npm run build && node scripts/containers.mjs",
-    "test:repair": "npm run build && node scripts/repair.mjs"
+    "test:repair": "npm run build && node scripts/repair.mjs",
+    "test:creative": "npm run build && node scripts/creative.mjs"
   },
   "dependencies": {
     "@lezer/common": "1.5.7",

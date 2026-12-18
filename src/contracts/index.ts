@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Specification } from "../cleanroom/index.js";
+import { Plan, Submission, Task } from "../generation/plan.js";
 import { runId, stages } from "../domain/types.js";
 const manifest = z.strictObject({ manifest: z.string().min(1).max(240) });
 const existing = z.strictObject({ run: runId });
@@ -11,6 +12,7 @@ const status = z.object({
   attempts: z.number(),
   elapsedMs: z.number(),
   revision: z.number(),
+  modules: z.object({ completed: z.number(), total: z.number() }).optional(),
   error: z.string().optional(),
   output: z.string().optional(),
   checks: z.array(
@@ -77,6 +79,26 @@ export const contracts = {
     status.extend({
       spec: Specification.omit({ excludedNames: true, blockers: true }),
     }),
+  ),
+  plan: tool(
+    "Create or inspect a dependency-ordered implementation plan",
+    existing,
+    status.extend({ plan: Plan }),
+  ),
+  task: tool(
+    "Read a scoped coding task. Index defaults to the next unfinished module",
+    existing.extend({ module: Submission.shape.module.optional() }),
+    Task,
+  ),
+  submit: tool(
+    "Submit source files for a task using its current base digest",
+    existing.extend(Submission.shape),
+    status,
+  ),
+  review: tool(
+    "Run the full verification suite without automatic repairs or publication",
+    existing,
+    status,
   ),
   generate: tool("Generate a candidate repository", existing, status),
   verify: tool("Run checks and bounded repairs", existing, status),
