@@ -50,7 +50,71 @@ const page = z.object({
   limitations: z.array(z.string()),
   unknowns: z.array(z.string()),
 });
+const paged = existing.extend({
+  offset: z.number().int().nonnegative().default(0),
+  limit: z.number().int().min(1).max(50).default(20),
+});
+const steps = z.object({ id: z.string(), steps: z.array(z.string()) });
 export const contracts = {
+  compare_runs: tool(
+    "Compare observations in two approved runs",
+    paged.extend({ baseline: runId }),
+    z.object({
+      before: z.string(),
+      after: z.string(),
+      added: z.number(),
+      removed: z.number(),
+      offset: z.number(),
+      changes: z.array(
+        z.object({
+          change: z.enum(["removed", "added"]),
+          path: z.string(),
+          fact: page.shape.facts.element,
+        }),
+      ),
+    }),
+  ),
+  assist: tool(
+    "Send a question or draft plan to the configured model",
+    z.strictObject({
+      text: z.string().trim().min(1).max(6000),
+      plan: z.boolean().default(false),
+    }),
+    z.object({
+      answer: z.string(),
+      tokens: z.number(),
+      elapsedMs: z.number(),
+      peakMiB: z.number(),
+    }),
+  ),
+  search_evidence: tool(
+    "Search approved observations by word prefix",
+    paged.extend({ query: z.string().trim().min(1).max(200) }),
+    page.pick({ id: true, total: true, offset: true, facts: true }),
+  ),
+  get_relationships: tool(
+    "Inspect inferred links by node or supporting fact",
+    paged.extend({ node: z.string().max(128).optional() }),
+    page.pick({ id: true, total: true, offset: true, inferred: true }),
+  ),
+  next_steps: tool("Suggest the next investigation steps", existing, steps),
+  investigation_summary: tool(
+    "Review provenance, coverage and unknowns",
+    existing,
+    steps.extend({
+      stage: z.enum(stages),
+      artifacts: z.array(
+        z.object({ id: z.string(), path: z.string(), role: z.string() }),
+      ),
+      factCount: z.number(),
+      edgeCount: z.number(),
+      limitations: page.shape.limitations,
+      unknowns: page.shape.unknowns,
+      traces: z.array(
+        z.object({ behavior: z.string(), support: z.array(z.string()) }),
+      ),
+    }),
+  ),
   wish: tool("Start or resume an operator-approved local wish", existing, Wish),
   wish_status: tool("Inspect progress and acceptance results", existing, Wish),
   wish_cancel: tool(
@@ -86,6 +150,16 @@ export const contracts = {
     z.strictObject({}),
     z.object({
       ready: z.boolean(),
+      modelValid: z.boolean(),
+      provider: z.string(),
+      model: z.string(),
+      endpoint: z.string().optional(),
+      capabilities: z.object({
+        analysis: z.boolean(),
+        inference: z.boolean(),
+        builds: z.boolean(),
+        creative: z.boolean(),
+      }),
       node: z.string(),
       problems: z.array(z.string()),
       warnings: z.array(z.string()),

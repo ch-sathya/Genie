@@ -2,6 +2,16 @@
 
 Use Genie only with owned or authorized inputs. Keep the workspace, templates, local model, Docker daemon, installed toolchain, MCP client and operator account trusted. Anyone able to modify local approval records or run arbitrary shell commands as the operator can bypass local policy. The operator remains responsible for confirming legal rights.
 
+## Model endpoints and agent access
+
+GGUF is the offline default. Setting GENIE_PROVIDER to an API protocol explicitly enables inference requests to the selected endpoint. The model may receive prompts, approval-derived observations, generated source, media metadata and diagnostic excerpts. Confirm authorization to share those materials and review the provider's retention policy before use. A trusted MCP client can invoke inference and incur costs. The restricted builder has no assistant tool or general investigation access.
+
+Set credentials in the launching environment, never in tracked JSON. The configured server receives the supplied key even on loopback. Use a fresh environment when switching providers. [Provider configuration](docs/providers.md) describes transport rules and approval changes.
+
+## Native inference
+
+Native mode loads a trusted GGUF and native libraries into the host process without container isolation. Setup checks the published Qwen digest. The model manager checks the header and offers an inference test. A header check alone cannot authenticate a custom file. Python AST analysis runs a fixed helper in isolated mode with bounded input, timeout and output. Use a trusted Python installation. Review exported investigation reports before sharing them.
+
 ## Protect private material
 
 - Keep references outside tracked source and never commit `.genie/`, model files or secrets. Review captures and remove sensitive information before approval. Redaction is best effort.

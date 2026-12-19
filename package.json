@@ -11,10 +11,14 @@
     "genie": "dist/cli/index.js"
   },
   "scripts": {
+    "setup:local": "npm ci --ignore-scripts --include=optional && npm run build && node scripts/setup-local.mjs && npm run model:test",
+    "model:test": "node scripts/test-model.mjs",
+    "studio": "node dist/cli/index.js serve",
+    "doctor": "node dist/cli/index.js doctor",
     "build": "tsc -p tsconfig.json && node scripts/studio.mjs",
     "typecheck": "tsc -p tsconfig.test.json",
     "lint": "eslint src tests studio",
-    "test": "npm run build && vitest run",
+    "test": "npm run build && vitest run --no-file-parallelism",
     "verify": "npm run typecheck && npm run lint && npm test",
     "security": "npm run build && node scripts/security.mjs",
     "genie": "node dist/cli/index.js",
@@ -54,6 +58,7 @@
     "vitest": "5.1.2"
   },
   "optionalDependencies": {
-    "@embedded-postgres/linux-x64": "17.12.0-beta.19"
+    "@embedded-postgres/linux-x64": "17.12.0-beta.19",
+    "node-llama-cpp": "3.22.4"
   }
 }

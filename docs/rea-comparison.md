@@ -4,11 +4,15 @@ This comparison covers selected source, contracts and documentation at [REA revi
 
 | Question | REA | Genie |
 | --- | --- | --- |
-| Who implements the feature? | A coding agent uses REA’s evidence and tools. [Workflow](https://github.com/morluto/rea/blob/700259bc252939d7edad93ee512e1088cbf9d46c/README.md#how-rea-works) | A local GGUF model, a trusted local coding agent over MCP, or both in one run. |
+| Who implements the feature? | A coding agent uses REA’s evidence and tools. [Workflow](https://github.com/morluto/rea/blob/700259bc252939d7edad93ee512e1088cbf9d46c/README.md#how-rea-works) | A configured GGUF or API model, a trusted local coding agent over MCP, or both in one run. |
 | Which inputs are supported? | Providers cover native, managed, web, mobile and recorded behavior analysis. [Provider composition](https://github.com/morluto/rea/blob/700259bc252939d7edad93ee512e1088cbf9d46c/src/composition/capabilityServices.ts) | Authorized requirements, text, JS/TS/Python source, API declarations, HAR, traces, logs and ZIPs. No native binary analysis. |
 | How does an agent guide work? | Investigation prompts and tools for gathering evidence and checking a finite reconstruction specification. [MCP prompts](https://github.com/morluto/rea/blob/700259bc252939d7edad93ee512e1088cbf9d46c/docs/getting-started/mcp-prompts.md) | The analyst defines behavior checks and assigns source files to ordered modules. A restricted implementation server exposes only the selected run’s tasks, submissions, review, status and reports. |
 | What gets delivered? | Capabilities vary by workflow. For example, desktop export can package an environment running the original program. [Desktop export](https://github.com/morluto/rea/blob/700259bc252939d7edad93ee512e1088cbf9d46c/docs/desktop-application-export.md) | Independently generated web applications, backend services or libraries with frozen acceptance checks and manual CI. |
 | How much can be claimed? | The published showcases describe specific results. A [third-party music player demo](https://www.youtube.com/watch?v=jn4EPaYnB2k) describes building an original Spotify-style app with an agent. | Genie tests the specified behaviors. Passing those tests does not establish commercial product equivalence. |
+
+## Investigation workflow
+
+Genie adds MCP investigation prompts, snapshot comparison, guided next steps, SQLite search, inferred relationships, behavior citations and local report export. A Python AST helper identifies declarations, imports and literal route decorators. TypeScript shares approval rules, command contracts and run state across the UI and agent interfaces. Native llama.cpp handles CPU inference. REA's binary, mobile and managed-code providers remain outside this release.
 
 ## Practical examples
 

@@ -1,3 +1,4 @@
+import type { endpoint } from "../inference/endpoint.js";
 import { z } from "zod";
 const budget = (max: number) => z.number().int().positive().max(max);
 const color = z.string().regex(/^#[\da-fA-F]{6}$/);
@@ -22,6 +23,9 @@ export const Config = z.strictObject({
   inference: z.strictObject({
     provider: z.literal("llama.cpp"),
     modelPath: z.string().min(1),
+    runtime: z.enum(["native", "docker"]).optional(),
+    contextSize: budget(32768).min(1024).optional(),
+    threads: budget(32).optional(),
     network: z.literal(false),
   }),
   security: z.strictObject({
@@ -36,7 +40,9 @@ export const Config = z.strictObject({
     commandSeconds: budget(3600).default(600),
   }),
 });
-export type Settings = z.infer<typeof Config>;
+export type Settings = z.infer<typeof Config> & {
+  endpoint?: ReturnType<typeof endpoint>;
+};
 export const Manifest = z
   .strictObject({
     basis: z.enum(["owned", "licensed", "written-permission"]),
@@ -65,6 +71,7 @@ export type Asset = z.infer<typeof Manifest>["inputs"][number] & {
 export const runId = z.string().uuid();
 export type Files = Record<string, string>;
 export type Model = {
+  compact?: boolean;
   ask<T>(system: string, data: unknown, schema: z.ZodType<T>): Promise<T>;
 };
 export const stages = [

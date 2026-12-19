@@ -1,74 +1,89 @@
-# Genie 2.0
+# Genie
 
-[How to run Genie](HOW_TO_RUN.md) · [Capabilities and requirements](CAPABILITIES.md) · [Verification results](docs/verification.md)
+**Investigate an approved project, turn observations into testable requirements, and build an independent implementation.** Use Genie on its own in a browser or terminal, or give its tools to a coding agent through the Model Context Protocol (MCP).
 
-Genie turns authorized observations and functional requirements into an independently implemented project. Use the local Studio, the Node.js CLI or a local Model Context Protocol server. The design draws on [REA's evidence workflows](https://github.com/morluto/rea) and uses a separate, original implementation.
+[Setup](HOW_TO_RUN.md) | [Model providers](docs/providers.md) | [Project agenda](AGENDA.md) | [Capabilities](CAPABILITIES.md) | [Security](SECURITY.md) | [Verification](docs/verification.md)
 
-Genie records what an input establishes, derives a behavioral specification, generates code with a local model and checks the result in disposable containers. Only verified candidates reach `output/`.
+## Choose a workflow
 
-## Make a wish
+| Goal | Start here | What you need |
+| --- | --- | --- |
+| Explore evidence or compare versions | Studio or CLI | Node 24 and approved inputs |
+| Chat or draft a plan | AI assistant or `chat` | A local GGUF or a [model endpoint](docs/providers.md) |
+| Work with your coding agent | `mcp` over stdio | A trusted MCP client. Its own model can interpret evidence |
+| Generate and verify a software project | `ask` or `run` | Configured inference and the [Linux build environment](HOW_TO_RUN.md#enable-free-form-generation) |
+| Edit video, render media or apply table skills | [Studio and wishes](docs/wishes.md) | The tools for the selected operation |
 
-On Linux with Node 22+ installed, start the local interface from this checkout.
+Genie runs from a clone. It has no dependency on an REA checkout, a hosted Genie account or a particular model vendor. [REA](https://github.com/morluto/rea) inspired the investigation workflow. The [comparison](docs/rea-comparison.md) describes the differences in supported inputs and outputs.
+
+## Run from a fresh clone
+
+Use Git, Node.js 24 and npm. Start in a terminal with the following commands.
 
 ```sh
+git clone https://github.com/ch-sathya/Genie.git
+cd Genie
 npm ci --ignore-scripts
 npm run build
-node dist/cli/index.js serve
+npm run studio
 ```
 
-Open the private loopback link printed by Genie. Studio supports attachments, approved follow-ups, progress, local history, a skill library, model selection, resource limits and artifact previews. The integrated video editor runs locally. For the required creative tools and CLI examples, see [Studio and local wishes](docs/wishes.md).
+Open the private loopback link printed in the terminal. Keep it private and use Ctrl+C to stop Studio. No weights or credentials are included. To try an offline example, open [Snake](examples/snake.html) from the checkout, or submit `create a simple snake game` in automatic mode. This delivers a checksum-verified bundled game. Custom games use the software workflow.
 
-| Goal | Example |
-| --- | --- |
-| Make a still without a model | `genie wish "Create a poster" --recipe examples/wishes/poster.json --approve` |
-| Render a Blender animation | `genie wish "Animate a cube" --recipe examples/wishes/scene.json --approve` |
-| Deliver a finished movie | `genie wish "Trim the first three seconds and fade out" --mode video --file clip.mp4 --approve` |
-| Package a standalone timeline editor | `genie wish "Build a professional video editor" --approve` |
-| Create a reusable skill | `genie skills create revenue "Sum by region" --definition examples/wishes/revenue.json --approve` |
-| Generate a full-stack application | `genie wish "Build an inventory web app" --mode software --approve` |
+## First investigation
 
-Free-form generation requires your own GGUF and the isolated inference environment. Explicit creative recipes, the integrated editor and defined table skills can run without weights. Software releases and standalone editor packaging require prepared Docker tools. New local skills are constrained to tested JSON table operations. Genie has no general-purpose plugin installer or automatic publishing.
-
-## Two ways to build software
-
-Use `genie ask "Build a local music player with playlists" --approve` after setup for autonomous generation. For larger projects, add `--plan-only` and hand individual modules to a local coding agent with `genie mcp --builder-run RUN_ID`. Both modes apply the same release checks. See the [workflow guide](docs/large-projects.md) and the [source comparison with REA](docs/rea-comparison.md).
-
-## Try analysis without a model
-
-Use a current Node.js 22 or 24 release and npm. Run these commands from the checkout. The included demonstration inputs describe a task list.
+Review [the sample manifest](examples/manifest.json) before approval. From a second terminal in the repository, run the following.
 
 ```sh
-npm ci --ignore-scripts
-npm run build
 node dist/cli/index.js authorize --manifest examples/manifest.json --approve
 node dist/cli/index.js analyze --manifest examples/manifest.json --json
 ```
 
-Use the returned UUID in place of RUN_ID.
+Use the returned `id` in place of `RUN_ID`, or open **Investigation** in Studio. Each observation links back to a source location. Inferred links and unknowns remain separate.
 
 ```sh
-node dist/cli/index.js get-evidence --run RUN_ID --limit 10
+node dist/cli/index.js investigation-summary --run RUN_ID
+node dist/cli/index.js search-evidence --run RUN_ID --query task
+node dist/cli/index.js get-relationships --run RUN_ID
+node dist/cli/index.js next-steps --run RUN_ID
 ```
 
-For the short command, run `npm link --ignore-scripts` in this checkout after building. Using `node /absolute/path/to/Genie/dist/cli/index.js` works without linking.
+Compare separately approved snapshots with `compare-runs --baseline OLD_ID --run NEW_ID`. The comparison counts added and removed observations by path, extraction method and content. Line shifts alone do not create changes. Use `--offset` and `--limit` for pagination.
+
+## Bring a model
+
+The default is local llama.cpp inference. `npm run setup:local` installs dependencies, builds the app, verifies a Qwen GGUF download and tests inference. To use an existing model server instead, follow the [provider guide](docs/providers.md). Supported protocols are OpenAI Chat Completions, Anthropic Messages and Ollama Chat. Other models can use a compatible gateway. The model must follow structured JSON requests.
+
+```sh
+npm run model:test
+node dist/cli/index.js chat "Plan a searchable inventory" --plan
+npm run doctor
+```
+
+Doctor reports individual capabilities. A missing build environment can produce exit code 2 while chat and evidence tools remain available. Remote inference sends task data to the chosen endpoint. Select the provider before approving inputs.
+
+## Use Genie as an agent
+
+Register [the stdio configuration](configs/examples/mcp.json) in your MCP client. Replace the executable script path and working directory with absolute paths. Use the checkout as the working directory for the sample. For a separate workspace, run `node /absolute/path/to/Genie/dist/cli/index.js init` there first.
+
+| MCP prompt | What your agent does |
+| --- | --- |
+| `genie_investigate` | Review observations, cite fact IDs and identify missing evidence |
+| `genie_compare` | Compare two approved runs and summarize changes |
+| `genie_implement` | Plan a scoped handoff, submit modules and check results |
+
+The host agent can inspect evidence without a second model. `genie_assist`, specification generation, planning and autonomous repairs use Genie's configured provider. Only the operator can approve inputs. For an implementation-only agent, start `node dist/cli/index.js mcp --builder-run RUN_ID`. It can access only the selected run's task, submission, review, status and report tools. See [module handoff](docs/large-projects.md).
 
 ## Generate a project
 
-Generation targets Linux x86-64 with local rootless Docker, seccomp, BuildKit and an operator-supplied, instruction-tuned GGUF with chat formatting and a 32k context. Allow ample disk space for container layers, dependency caches, two vulnerability databases and model weights. Use a model that fits the 6 GiB inference limit including its context cache. No weights are bundled or automatically downloaded.
-
-1. From a new, trusted workspace, run `genie init`. Skip initialization when working directly in this checkout.
-2. Edit `genie.config.json`. Put the GGUF at `models/model.gguf` or set another workspace-relative path. The unprivileged container must be able to read the weights.
-3. Run `genie prepare` while connected. It builds images from the bundled public dependency catalogs, pulls pinned tools and downloads whole advisory databases. Refresh at least weekly. Inference and generated builds use no network.
-4. Run `genie doctor`. Resolve missing prerequisites before launching the agent.
-5. Create a manifest and review all listed files. Explicit approval binds their hashes and the current configuration to the operator's local record.
-6. Run the workflow. Genie proceeds automatically after authorization, including its repair attempts.
+For a plan only, run `node dist/cli/index.js ask "Build an inventory tracker" --approve --plan-only`. Review the proposed checks and file ownership. For full generation, configure Linux x86-64 with rootless Docker, seccomp, BuildKit and delegated cgroup v2 controllers. Run `prepare` with network access and refresh the advisory databases at least weekly. Run `doctor` before proceeding.
 
 ```sh
-genie authorize --manifest manifest.json --approve
-genie run --manifest manifest.json --json
+node dist/cli/index.js run --manifest examples/manifest.json --json
+node dist/cli/index.js report --run RUN_ID
 ```
 
-The final response contains the verified output path. Run `genie report --run RUN_ID` to inspect checks. Review generated code and license obligations before distributing or deploying it.
+Only verified software projects are published to `output/`. Generated code, model answers and exported reports require human review. Keep `.genie/`, credentials, models and personal inputs private.
 
 ### Inputs and approval
 
@@ -114,6 +129,8 @@ The backend selection also chooses the library language. Libraries use plain Pyt
 The [configuration schema](configs/schemas/config.json) and [manifest schema](configs/schemas/manifest.json) describe validated fields. The generated dependency catalogs are fixed. Extend them and their locks deliberately when adding a framework.
 
 ## CLI and MCP
+
+The following commands use the optional short name. Run **npm link --ignore-scripts** from the built checkout or substitute **node dist/cli/index.js** for **genie**.
 
 | Operation | Command |
 | --- | --- |

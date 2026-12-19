@@ -48,7 +48,7 @@ export function inventory(files: Files) {
       for (const chunk of data.split("[[package]]").slice(1)) {
         if (chunk.includes('source = { editable = "." }')) continue;
         const [, name, version] =
-          chunk.match(/name = "([^"]+)"\nversion = "([^"]+)"/) ?? [];
+          chunk.match(/name = "([^"]+)"\r?\nversion = "([^"]+)"/) ?? [];
         ensure(
           name &&
             version &&

@@ -66,7 +66,7 @@ export function wishCli(
     command
       .requiredOption(
         "--approve",
-        "I authorize this exact request and all attached files for local use",
+        "I authorize this exact request and all attached files for use with the configured provider",
       )
       .option("--prepare-only", "Save approval for later execution")
       .option("--file <paths...>", "Attach local files in asset order")

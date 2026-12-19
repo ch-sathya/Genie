@@ -1,4 +1,12 @@
-# Release verification for Genie 2.0
+# Verification record
+
+## Standalone and agent workflows
+
+A clean export on Windows with Node 24.12.0 passed npm ci with lifecycle scripts disabled, type checking, linting, compilation and 37 tests across eight files. The clean export delivered the bundled Snake game without weights, Docker or an external model. Tests include real MCP stdio negotiation, investigation prompts and snapshot comparison. Local HTTP fixtures exercise the OpenAI-compatible, Anthropic and Ollama adapters. They do not establish live service availability or model quality.
+
+The separate live GGUF smoke test used Qwen2.5-Coder 1.5B Instruct Q4_K_M. Chat and a small single-behavior full-stack plan completed on Windows. Large specifications can exceed the 4096-token native context. The Linux release gates were not rerun during this Windows check.
+
+## Previous Genie 2.0 Linux results
 
 The release was exercised locally on Linux. The following results apply to the included fixtures and environment.
 

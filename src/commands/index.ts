@@ -1,9 +1,17 @@
+import {
+  investigation,
+  compareEvidence,
+  relationships,
+  search,
+} from "../evidence/investigate.js";
+import { approvedEvidence } from "../orchestration/index.js";
 import { executeWish, status, cancelWish, artifact } from "../wishes/index.js";
 import { validated } from "../wishes/approval.js";
 import { skills, loadSkill, applySkill } from "../skills/index.js";
 import { contracts, type Command } from "../contracts/index.js";
 import { type Plan, taskFor } from "../generation/plan.js";
 import { approved } from "../authorization/index.js";
+import { chat } from "../inference/chat.js";
 import { doctor } from "./runtime.js";
 import { json } from "../domain/fs.js";
 import { path, read, rollback } from "../checkpoints/index.js";
@@ -60,6 +68,15 @@ export async function dispatch(
         void pending.catch(() => {});
         return status(args.run);
       }
+      case "assist":
+        return chat(args, signal);
+      case "compare_runs":
+        return compareEvidence(
+          approvedEvidence(contracts.compare_runs.input.parse(input).baseline),
+          approvedEvidence(args.run),
+          args.offset,
+          args.limit,
+        );
       case "doctor":
         return doctor();
       case "validate_authorization":
@@ -78,6 +95,23 @@ export async function dispatch(
           progress,
           reviewOnly: true,
         });
+      case "investigation_summary":
+      case "next_steps":
+        return investigation(args.run);
+      case "search_evidence":
+        return search(
+          approvedEvidence(args.run),
+          contracts.search_evidence.input.parse(input).query,
+          args.offset,
+          args.limit,
+        );
+      case "get_relationships":
+        return relationships(
+          approvedEvidence(args.run),
+          contracts.get_relationships.input.parse(input).node,
+          args.offset,
+          args.limit,
+        );
       case "get_evidence":
         return evidencePage(args.run, args.offset, args.limit);
       case "status":

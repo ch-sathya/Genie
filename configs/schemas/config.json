@@ -115,6 +115,23 @@
           "type": "string",
           "minLength": 1
         },
+        "runtime": {
+          "type": "string",
+          "enum": [
+            "native",
+            "docker"
+          ]
+        },
+        "contextSize": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 32768
+        },
+        "threads": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 32
+        },
         "network": {
           "type": "boolean",
           "const": false

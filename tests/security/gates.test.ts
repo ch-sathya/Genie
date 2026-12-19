@@ -19,7 +19,10 @@ it("rejects traversal, symlinks, missing approvals and changed bytes", () => {
   mkdirSync(local(dir));
   try {
     expect(() => safe(dir, "../file")).toThrow();
-    symlinkSync("../package.json", local(dir + "/link"));
+    if (process.platform === "win32") {
+      mkdirSync(local(dir + "/target"));
+      symlinkSync(local(dir + "/target"), local(dir + "/link"), "junction");
+    } else symlinkSync("../package.json", local(dir + "/link"));
     expect(() => local(dir + "/link")).toThrow();
     writeFileSync(local(path), "Make a library");
     save(local(m), {

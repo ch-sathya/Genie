@@ -1,3 +1,10 @@
+import { chat } from "../inference/chat.js";
+import { doctor } from "../commands/runtime.js";
+import { dispatch } from "../commands/index.js";
+import { approvedEvidence } from "../orchestration/index.js";
+import { investigation } from "../evidence/investigate.js";
+import { privateFile } from "../domain/fs.js";
+import { runId } from "../domain/types.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
@@ -54,6 +61,33 @@ export async function studio(
           download(req, res, artifact(m[1]!, m[2]!), m[2]!);
           return;
         }
+        if (path === "/health")
+          return {
+            ...(await doctor()),
+            inference: settings().inference,
+            api: settings().endpoint,
+          };
+        if (path === "/runs") {
+          const dir = privateFile("runs");
+          return existsSync(dir)
+            ? readdirSync(dir)
+                .filter((id) => runId.safeParse(id).success)
+                .flatMap((id) => {
+                  try {
+                    const summary = investigation(id);
+                    return [
+                      {
+                        id,
+                        label: summary.artifacts[0]?.path,
+                        stage: summary.stage,
+                      },
+                    ];
+                  } catch {
+                    return [];
+                  }
+                })
+            : [];
+        }
         if (path === "/home") {
           const c = settings();
           const models = existsSync(local("models"))
@@ -69,7 +103,8 @@ export async function studio(
             active,
             models,
             skills: skills(),
-            model: c.inference.modelPath,
+            endpoint: c.endpoint,
+            model: c.endpoint?.model ?? c.inference.modelPath,
             ready: existsSync(
               local(c.inference.modelPath.replace(/^\.\//, "")),
             ),
@@ -97,6 +132,31 @@ export async function studio(
         };
       }
       ensure(!active, "A wish is running");
+      if (path === "/chat") {
+        const stop = new AbortController();
+        res.once("close", () => stop.abort());
+        return chat(data, AbortSignal.any([signal, stop.signal]));
+      }
+      if (path === "/investigate") {
+        const { command, args } = z
+          .strictObject({
+            command: z.enum([
+              "analyze",
+              "search_evidence",
+              "get_evidence",
+              "get_relationships",
+              "investigation_summary",
+              "plan",
+            ]),
+            args: z.unknown(),
+          })
+          .parse(data);
+        return dispatch(command, args, signal);
+      }
+      if (path === "/snapshot") {
+        const run = runId.parse(data);
+        return { run, ...approvedEvidence(run), summary: investigation(run) };
+      }
       if (path === "/resume") {
         const id = z.string().uuid().parse(data);
         validated(id);

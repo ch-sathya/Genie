@@ -25,14 +25,19 @@ export const Changes = z.strictObject({
     .min(1)
     .max(32),
 });
-export function validateChanges(c: Settings, files: Files, partial = false) {
+export function entryPoints(c: Settings) {
   const t = targets(c),
     dir = t.lib ? "library" : "backend";
-  const required = [
+  return [
     ...(t.web ? ["web/src/App." + t.ui] : []),
     ...(t.node ? [dir + "/src/index." + t.ext] : []),
     ...(t.python ? [dir + "/app/main.py"] : []),
   ];
+}
+export function validateChanges(c: Settings, files: Files, partial = false) {
+  const t = targets(c),
+    dir = t.lib ? "library" : "backend",
+    required = entryPoints(c);
   ensure(
     partial || required.every((k) => files[k]),
     "Missing entry point: " + required.join(", "),

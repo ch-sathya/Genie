@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { settings } from "../authorization/index.js";
+import { checkCredentials } from "../inference/endpoint.js";
 import { weights } from "../inference/index.js";
 import { ensure, home, privateFile } from "../domain/fs.js";
 import { docker, images, readiness, mount } from "../sandbox/index.js";
@@ -9,6 +10,12 @@ import { db, currentDB } from "../security/index.js";
 export async function doctor() {
   const problems: string[] = [];
   const warnings: string[] = [];
+  const c = settings();
+  const native = c.inference.runtime === "native";
+  let modelValid = false,
+    inference = false,
+    dockerReady = false,
+    llamaImage = false;
   for (const name of [
     "bwrap",
     "prlimit",
@@ -23,7 +30,7 @@ export async function doctor() {
   }
   try {
     if (
-      settings().project.database === "postgresql" &&
+      c.project.database === "postgresql" &&
       !existsSync(
         join(
           home,
@@ -32,12 +39,32 @@ export async function doctor() {
       )
     )
       problems.push("Missing optional PostgreSQL runtime");
-    weights(settings());
+    if (c.endpoint) {
+      checkCredentials(c.endpoint);
+      inference = true;
+    } else {
+      weights(c);
+      modelValid = true;
+      if (native) {
+        const { getLlama } = await import("node-llama-cpp");
+        const probe = await getLlama({
+          gpu: false,
+          build: "never",
+          skipDownload: true,
+          progressLogs: false,
+          dryRun: true,
+        });
+        await probe.dispose();
+        inference = true;
+      }
+    }
   } catch (e) {
     problems.push((e as Error).message);
   }
+  const modelIssues = problems.length;
   try {
     await readiness();
+    dockerReady = true;
     const controller = await docker(["info", "--format", "{{.CgroupDriver}}"]);
     if (controller.code || controller.log.trim() === "none")
       warnings.push(
@@ -51,6 +78,10 @@ export async function doctor() {
         "{{.Id}}",
         image,
       ]);
+      if (image === images.llama) {
+        llamaImage = r.code === 0;
+        continue;
+      }
       if (r.code !== 0) problems.push("Missing " + image);
     }
   } catch {
@@ -59,7 +90,30 @@ export async function doctor() {
   for (const k of ["npm", "PyPI"])
     if (!currentDB(k))
       problems.push("Missing or stale " + k + " advisory database");
-  return { ready: !problems.length, node: process.version, problems, warnings };
+  const builds =
+    dockerReady &&
+    problems.length === modelIssues &&
+    !problems.includes("Missing optional PostgreSQL runtime");
+  if (!native && !c.endpoint) {
+    inference = modelValid && dockerReady && llamaImage;
+    if (dockerReady && !llamaImage) problems.push("Missing " + images.llama);
+  }
+  return {
+    ready: !problems.length,
+    node: process.version,
+    problems,
+    warnings,
+    capabilities: {
+      analysis: true,
+      inference,
+      builds,
+      creative: !warnings.some((w) => w.startsWith("Creative tool")),
+    },
+    modelValid,
+    provider: c.endpoint?.provider ?? "llama.cpp",
+    model: c.endpoint?.model ?? c.inference.modelPath,
+    endpoint: c.endpoint?.url,
+  };
 }
 export async function prepare(signal: AbortSignal) {
   const run = async (args: string[]) => {
@@ -147,6 +201,8 @@ export async function prepare(signal: AbortSignal) {
       currentDB("PyPI"),
     "Database preparation incomplete",
   );
-  await run(["pull", images.llama]);
+  const c = settings();
+  if (!c.endpoint && c.inference.runtime !== "native")
+    await run(["pull", images.llama]);
   return doctor();
 }

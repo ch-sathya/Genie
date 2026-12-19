@@ -18,7 +18,10 @@
   "inference": {
     "provider": "llama.cpp",
     "modelPath": "./models/model.gguf",
-    "network": false
+    "network": false,
+    "runtime": "native",
+    "contextSize": 4096,
+    "threads": 2
   },
   "security": {
     "requireAuthorization": true,

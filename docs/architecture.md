@@ -9,10 +9,10 @@ flowchart TD
   Commands --> Authorization
   Authorization --> Parsers[Bounded static analysis]
   Parsers --> Evidence
-  Evidence --> Analyst[Local analyst session]
+  Evidence --> Analyst[Analyst session]
   Analyst --> Boundary[Clean specification and acceptance checks]
   Boundary --> Planner[Behavior and module plan]
-  Planner --> Generator[Fresh local generation session]
+  Planner --> Generator[Fresh generation session]
   Planner --> Builder[Run-scoped local coding agent]
   Builder --> Candidate
   Generator --> Candidate[Validated source revision]
@@ -30,7 +30,7 @@ The operator supplies a trusted configuration and reviews each manifest. A local
 
 The analysis worker has a 60-second deadline and a 384 MiB V8 old-generation limit. The implementation caps manifest size, file counts, input bytes, expanded ZIP contents and fact counts. References never become executable build inputs. Raw source files remain outside model containers. The analyst sees extracted observations, which can include prose and identifier names. The implementation model receives only the checked specification, branding, generation contract, its prior files and repair diagnostics.
 
-Each model invocation starts an isolated llama.cpp server with a read-only GGUF and a private Unix socket. Genie reserves a conservative token allowance before a request, then reconciles reported usage. There is no remote model fallback. Source responses are restricted to target-specific application directories. Genie owns toolchain settings, workflow files, dependency catalogs, scripts and acceptance checks.
+The shared model interface selects native CPU inference, Docker llama.cpp or an explicitly configured API protocol. Only Docker inference starts a container with a read-only GGUF and private Unix socket. The endpoint adapter validates replies against the same task schemas and refuses redirects. Approval hashes include the endpoint settings and exclude the key. Genie reserves a conservative token allowance before a request, then reconciles reported usage. There is no remote model fallback. Source responses are restricted to target-specific application directories. Genie owns toolchain settings, workflow files, dependency catalogs, scripts and acceptance checks.
 
 ## Execution and failure handling
 
@@ -42,7 +42,7 @@ External operations are limited to explicit preparation and optional, manually d
 
 ## Wishes and Studio
 
-CLI and Studio can approve a wish. MCP can execute an existing approval. Each frontend enters the same coordinator in `src/wishes`. It binds a versioned request to immutable snapshots and resolves a capability using explicit choices, deterministic routing or a local model decision. The software route enters the original engineering pipeline above. Editor packaging uses a fixed subset of source, a pruned npm lockfile and an independent browser smoke test. The Studio process serves checked artifacts and a browser snapshot of generated software. It never imports the generated application into its authenticated origin.
+CLI and Studio can approve a wish. MCP can execute an existing approval. Each frontend enters the same coordinator in `src/wishes`. It binds a versioned request to immutable snapshots and resolves a capability using explicit choices, deterministic routing or a model decision. The software route enters the original engineering pipeline above. Editor packaging uses a fixed subset of source, a pruned npm lockfile and an independent browser smoke test. The Studio process serves checked artifacts and a browser snapshot of generated software. It never imports the generated application into its authenticated origin.
 
 `src/media` defines the versioned scene, vector, audio and timeline contracts, compiles bounded native operations and verifies the outputs. `src/skills` owns the capability catalog, declarative transform language, isolated fixture checks and content-addressed versions. All native launches go through `src/sandbox`. Wish checkpoints record elapsed time, model usage, repair attempts, stages, child engineering run and final hashes. The coordinator copies only declared outputs to a new release directory and atomically renames it. Private snapshots and failed attempts stay outside the delivery tree.
 

@@ -21,7 +21,7 @@ genie analyze --manifest examples/music.json
 genie plan --run RUN_ID
 ```
 
-Genie uses the local GGUF for analysis and planning. An autonomous run plans multiple behaviors automatically. A single behavior can use direct generation. Use an explicit plan for an interactive handoff.
+Static analysis runs locally. Genie uses the [selected provider](providers.md) for specifications and planning. An autonomous run plans multiple behaviors automatically. A single behavior can use direct generation. Use an explicit plan for an interactive handoff.
 
 ## Implementing one module
 

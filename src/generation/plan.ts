@@ -11,7 +11,12 @@ import {
   type Model,
 } from "../domain/types.js";
 import { Specification, type Spec } from "../cleanroom/index.js";
-import { Changes, projectContract, validateChanges } from "./index.js";
+import {
+  Changes,
+  entryPoints,
+  projectContract,
+  validateChanges,
+} from "./index.js";
 
 const index = z.number().int().min(0).max(63);
 const Module = z.strictObject({
@@ -79,6 +84,26 @@ export function validatePlan(plan: Plan, c: Settings, spec: Spec) {
 }
 
 export async function designPlan(c: Settings, spec: Spec, model: Model) {
+  if (
+    model.compact &&
+    spec.behaviors.length === 1 &&
+    c.project.target === "fullstack"
+  ) {
+    const files = entryPoints(c);
+    const plan = Plan.parse({
+      modules: [
+        {
+          name: "End-to-end feature",
+          contract: spec.behaviors[0]!.behavior,
+          files,
+          dependencies: [],
+          behaviors: [0],
+        },
+      ],
+    });
+    validatePlan(plan, c, spec);
+    return plan;
+  }
   const plan = await model.ask(
     "Plan small implementation modules in dependency order. Use zero-based indices for behaviors and earlier dependencies. Cover each behavior, including its UI and backend if needed. Assign every required entry point and every source file exactly once. Use nested source folders. No web/src/main, test, setup, asset or configuration files. Each module must fit one 8k token generation. Specify exact file exports, types, interactions, persistence and HTTP contracts in contract. Place shared types before consumers. Split complex features into separate modules.",
     {

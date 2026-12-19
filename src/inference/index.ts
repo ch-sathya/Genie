@@ -1,6 +1,15 @@
+import { endpointModel } from "./endpoint.js";
 import { request } from "node:http";
 import { randomUUID } from "node:crypto";
-import { chmodSync, mkdirSync, rmSync, statSync } from "node:fs";
+import {
+  openSync,
+  readSync,
+  closeSync,
+  chmodSync,
+  mkdirSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { ensure, privateFile, local } from "../domain/fs.js";
@@ -19,8 +28,23 @@ export function weights(c: Settings) {
   ensure(
     file.endsWith(".gguf") &&
       statSync(file, { throwIfNoEntry: false })?.isFile(),
-    "Supply a local GGUF file at the configured modelPath",
+    "Missing GGUF at " +
+      c.inference.modelPath +
+      ". Run npm run setup:local or supply a trusted local model.",
   );
+  const fd = openSync(file, "r");
+  try {
+    const header = Buffer.alloc(8);
+    ensure(
+      readSync(fd, header) === 8 &&
+        header.toString("ascii", 0, 4) === "GGUF" &&
+        [2, 3].includes(header.readUInt32LE(4)) &&
+        statSync(file).size > 24,
+      "Invalid GGUF header. Check model download.",
+    );
+  } finally {
+    closeSync(fd);
+  }
   return file;
 }
 function post(
@@ -62,19 +86,37 @@ function post(
     req.end(body);
   });
 }
-export function llama(
+export function configuredModel(
   c: Settings,
-  state: State,
+  state: Pick<State, "tokens">,
   outer: AbortSignal,
   checkpoint: () => void,
 ): Model {
+  if (c.endpoint)
+    return endpointModel(c.endpoint, c.budgets, state, outer, checkpoint);
   return {
+    compact:
+      c.inference.runtime === "native" &&
+      (c.inference.contextSize ?? 4096) <= 4096,
     async ask<T>(system: string, data: unknown, schema: z.ZodType<T>) {
       const file = weights(c),
         signal = AbortSignal.any([
           outer,
           AbortSignal.timeout(c.budgets.commandSeconds * 1000),
         ]);
+      if (c.inference.runtime === "native") {
+        const { nativeAsk } = await import("./native.js");
+        return nativeAsk(
+          c,
+          file,
+          state,
+          signal,
+          checkpoint,
+          system,
+          data,
+          schema,
+        );
+      }
       await readiness(signal);
       const prompt = JSON.stringify(data);
       const jsonSchema = z.toJSONSchema(schema, { target: "draft-7" });

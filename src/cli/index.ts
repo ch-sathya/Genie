@@ -10,6 +10,7 @@ import { dispatch } from "../commands/index.js";
 import { prepare } from "../commands/runtime.js";
 import { serve } from "../mcp/index.js";
 import { message } from "../orchestration/index.js";
+import { chat } from "../inference/chat.js";
 const control = new AbortController();
 for (const event of ["SIGINT", "SIGTERM"])
   process.once(event, () => control.abort());
@@ -22,13 +23,20 @@ function print(data: unknown) {
   console.log(JSON.stringify(data, null, cli.opts().json ? 0 : 2));
 }
 cli
+  .command("chat <text>")
+  .description("Ask the configured model or draft an advisory plan")
+  .option("--plan")
+  .action(async (text, options) =>
+    print(await chat({ text, plan: options.plan }, control.signal)),
+  );
+cli
   .command("ask <prompt>")
   .description(
     "Build from an operator-authored text request. Use - to read stdin",
   )
   .requiredOption(
     "--approve",
-    "I own and approve only the supplied prompt for local implementation",
+    "I own and approve only the supplied prompt for implementation with the configured provider",
   )
   .option("--plan-only", "Stop after creating a module plan")
   .action(async (text: string, options: { planOnly?: boolean }) => {
@@ -104,11 +112,15 @@ for (const name of Object.keys(contracts) as Name[]) {
   if ("manifest" in contracts[name].input.shape)
     cmd.requiredOption("--manifest <path>");
   if ("run" in contracts[name].input.shape) cmd.requiredOption("--run <uuid>");
+  if (name === "assist") cmd.requiredOption("--text <prompt>").option("--plan");
+  if (name === "compare_runs") cmd.requiredOption("--baseline <uuid>");
   if (name === "task")
     cmd.option("--module <index>", "zero-based module index", Number);
   if (name === "submit")
     cmd.requiredOption("--changes <path>", "JSON with module, base and files");
-  if (name === "get_evidence")
+  if (name === "search_evidence") cmd.requiredOption("--query <terms>");
+  if (name === "get_relationships") cmd.option("--node <id>");
+  if ("offset" in contracts[name].input.shape)
     cmd
       .option("--offset <index>", "page offset", Number)
       .option("--limit <count>", "page size", Number);

@@ -17,7 +17,7 @@ The default address is IPv4 loopback on port 4317. Open the private link printed
 2. In the composer, type a wish, optionally select a capability and attach files in the required order. Confirm authorization for the complete set and submit. Local settings select a GGUF file from `models/` and can lower the token and runtime caps. Use `genie.config.json` for stack, trademark, brand and system defaults.
 3. Each wish displays its milestones, progress, result or blocking check. The sidebar shows up to 100 recent wishes. Open an older wish with `genie preview --run WISH_ID`. The follow-up field starts a newly approved run using the previous prompt and the requested change. Reattach inputs explicitly. Earlier outputs stay unchanged.
 
-Natural-language design, nontrivial routing and automated synthesis require the [local inference setup](../README.md#generate-a-project). The model uses a Unix socket to an offline llama.cpp server. The model receives structured metadata for media and field names for table skills. It cannot see what happens in a video or transcribe speech. Provide timestamps and caption text. Studio uses the same workspace as the CLI, including its security and resource configuration.
+Natural-language design, nontrivial routing and automated synthesis require the [configured inference](providers.md). The model uses a Unix socket to an offline llama.cpp server. The model receives structured metadata for media and field names for table skills. It cannot see what happens in a video or transcribe speech. Provide timestamps and caption text. Studio uses the same workspace as the CLI, including its security and resource configuration.
 
 ## CLI examples
 
@@ -32,7 +32,7 @@ genie wish "Build a professional video editor" --approve
 genie wish "Build a searchable inventory web app" --mode software --file requirements.md --approve
 ```
 
-The edit example expects a video at least one second long followed by a PNG. The audio and software examples need local inference. The editor request packages an existing implementation after offline security and Chromium checks. Use `--mode software` for custom applications. A built-in editor package requires the prepared Docker tools and advisory cache even when no model is used. The normal software pipeline and its [scoped MCP workflow](large-projects.md) remain available. For source manifests with complex permissions or an owned logo, use `genie authorize` and `genie run`.
+The edit example expects a video at least one second long followed by a PNG. The audio and software examples need configured inference. The editor request packages an existing implementation after offline security and Chromium checks. Use `--mode software` for custom applications. A built-in editor package requires the prepared Docker tools and advisory cache even when no model is used. The normal software pipeline and its [scoped MCP workflow](large-projects.md) remain available. For source manifests with complex permissions or an owned logo, use `genie authorize` and `genie run`.
 
 ```sh
 genie wish "Design a poster" --recipe examples/wishes/poster.json --approve --prepare-only
@@ -87,7 +87,7 @@ npm run test:wishes
 
 The wish suite requires the prepared Docker toolchain, local creative tools and Chromium at `/usr/bin/chromium` or `CHROMIUM`. It runs fixture-driven generation, skill repair and reuse, real media transforms, Studio and standalone editor interactions, authorization failures, offline scanners and a full-stack build. `node scripts/wishes.mjs --media-only` skips Docker-dependent releases. Run tests in a disposable checkout. They write synthetic records into workspace history. The browser harness uses Chromium with its sandbox disabled for these local fixtures.
 
-For acceptance with a real model, configure the GGUF and run `genie doctor`. Run the following without supplying a recipe or scripted responses.
+For acceptance with a real model, configure the selected provider and run `genie doctor`. Run the following without supplying a recipe or scripted responses.
 
 ```sh
 genie wish "Build a web app to greet by name. Reject blank names in the API and show a readable error." --mode software --approve

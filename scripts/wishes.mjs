@@ -13,6 +13,8 @@ async function wish(request, files = [], responses = []) {
   const model = {
     async ask(_prompt, _data, schema) {
       assert.ok(responses.length, "Unexpected model invocation");
+      if (_prompt.startsWith("Choose a compatible registered"))
+        return schema.parse({ ref: "new" });
       return schema.parse(responses.shift());
     },
   };
@@ -100,7 +102,7 @@ try {
     { text: "Summarize a table by region", mode: "data" },
     sales,
     [
-      { mode: "data", create: "regional-revenue" },
+      { create: "regional-revenue" },
       { cases },
       { steps: [{ op: "sort", field: "region" }] },
       { steps },

@@ -68,6 +68,11 @@ export function route(r: Request): Request["mode"] {
     )
   )
     return "software";
+  if (
+    /\b(game|videogame)\b/.test(t) &&
+    !/\b(poster|illustration|thumbnail|soundtrack|video clip|footage)\b/.test(t)
+  )
+    return "software";
   if (/\b(3d|blender|glb|mesh)\b/.test(t)) return "scene";
   if (/\b(video|footage|montage|movie|clips?|mp4|webm)\b/.test(t))
     return "video";
@@ -75,4 +80,18 @@ export function route(r: Request): Request["mode"] {
   if (/\b(2d|poster|illustration|graphic|svg|png|jpeg|thumbnail)\b/.test(t))
     return "graphic";
   return "auto";
+}
+
+// Only offer the bundled, unchanged game for an unqualified automatic request.
+export function bundledSnake(r: Request, attachments: number) {
+  return (
+    r.mode === "auto" &&
+    !r.recipe &&
+    !r.skill &&
+    !r.create &&
+    !attachments &&
+    /^(?:(?:create|make|build|play)\s+)?(?:a\s+)?(?:(?:simple|classic|basic)\s+)?snake\s+game[.!?]*$/i.test(
+      r.text.trim(),
+    )
+  );
 }

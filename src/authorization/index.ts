@@ -1,3 +1,4 @@
+import { endpoint } from "../inference/endpoint.js";
 import { existsSync } from "node:fs";
 import { userInfo } from "node:os";
 import { Config, Manifest, type Asset } from "../domain/types.js";
@@ -12,9 +13,10 @@ import {
 } from "../domain/fs.js";
 
 export function settings() {
-  return Config.parse(
+  const config = Config.parse(
     JSON.parse(readBounded(local("genie.config.json"), 65536).toString()),
   );
+  return { ...config, endpoint: endpoint() };
 }
 function input(path: string) {
   ensure(

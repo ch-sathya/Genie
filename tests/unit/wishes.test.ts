@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { existsSync } from "node:fs";
 import { approveWish, validated, job } from "../../src/wishes/approval.js";
-import { Request, route } from "../../src/wishes/types.js";
+import { Request, route, bundledSnake } from "../../src/wishes/types.js";
 import { executeWish, status } from "../../src/wishes/index.js";
 import { Definition, SkillRef, applySkill } from "../../src/skills/index.js";
 import { Timeline, Recipe } from "../../src/media/types.js";
@@ -73,4 +73,23 @@ it("cancels before publishing, cleans up and leaves a resumable checkpoint", asy
   expect(status(id).status).toBe("cancelled");
   expect(existsSync(job(id, "owner"))).toBe(false);
   expect(existsSync(local("output/wish-" + id))).toBe(false);
+});
+
+it("offers the offline Snake preset only for basic requests", () => {
+  const r = Request.parse({ ...base, text: "create a simple snake game" });
+  expect(route(r)).toBe("software");
+  expect(bundledSnake(r, 0)).toBe(true);
+  expect(bundledSnake(r, 1)).toBe(false);
+  expect(bundledSnake({ ...r, mode: "software" }, 0)).toBe(false);
+  expect(
+    bundledSnake({ ...r, text: "create a simple snake game with portals" }, 0),
+  ).toBe(false);
+  expect(route({ ...r, text: "Make a game poster" })).toBe("graphic");
+});
+it("delivers the checksum-pinned Snake game without inference", async () => {
+  const { id } = approveWish({ ...base, text: "create a simple snake game" });
+  const w = await executeWish(id, AbortSignal.timeout(5000));
+  expect(w.status).toBe("completed");
+  expect(w.tokens).toBe(0);
+  expect(w.artifacts[0]?.name).toBe("snake.html");
 });

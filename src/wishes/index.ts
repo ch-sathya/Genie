@@ -11,6 +11,7 @@ import {
   atomic,
   ensure,
   hash,
+  home,
   json,
   local,
   privateFile,
@@ -21,7 +22,7 @@ import {
 import { type State, type Model, runId } from "../domain/types.js";
 import { begin, message, run } from "../orchestration/index.js";
 import { acquire } from "../checkpoints/index.js";
-import { llama } from "../inference/index.js";
+import { configuredModel } from "../inference/index.js";
 import { restricted, cleanTerms } from "../branding/index.js";
 import {
   applySkill,
@@ -37,7 +38,7 @@ import { Graphic, Scene, Timeline, AudioMix, Recipe } from "../media/types.js";
 import { render, limit } from "../media/index.js";
 import { inspect } from "../media/mix.js";
 import { job, validated } from "./approval.js";
-import { Wish, Mode } from "./types.js";
+import { Wish, Mode, bundledSnake } from "./types.js";
 import { archive, packageEditor } from "./package.js";
 
 export const status = (id: string) => Wish.parse(json(job(id)));
@@ -144,36 +145,56 @@ export async function executeWish(
     };
     const model =
       modelOverride ??
-      llama(c, state, signal, () => {
+      configuredModel(c, state, signal, () => {
         w.tokens = state.tokens;
         step(w.stage);
       });
     const text = cleanTerms(r.text, c.branding.forbiddenTerms);
     let ref = r.skill,
       name = r.create;
-    if (w.mode === "auto" || (w.mode === "data" && !ref && !name)) {
+    const preset = !w.run && bundledSnake(r, files.length);
+    if (preset) w.mode = "software";
+    if (w.mode === "auto") {
       step("Matching local capabilities");
-      const catalog = skills()
-        .filter((t) => t.version.length === 64)
-        .map((t) => ({ ref: t.name + "@" + t.version, task: t.capability }));
       const choice = await model.ask(
-        "Route this wish. Use data for JSON row operations only. Choose an existing skill reference or a new slug for data. Use auto if unsupported. No new permissions.",
-        { text, catalog, files: files.map((f) => f.name) },
-        z.strictObject({
-          mode: Mode,
-          ref: SkillRef.optional(),
-          create: SkillName.optional(),
-        }),
+        "Select only the mode. Games and apps are software. Use data only for JSON row transforms. Use auto if unsupported.",
+        { text, files: files.map((f) => f.name) },
+        z.object({ mode: Mode }),
       );
       ensure(
-        choice.mode !== "auto" && (w.mode === "auto" || choice.mode === "data"),
+        choice.mode !== "auto",
         "Unsupported capability. No authorized tool can fulfill this wish.",
       );
       w.mode = choice.mode;
-      if (w.mode === "data") {
-        ref = choice.ref;
+    }
+    if (w.mode === "data" && !ref && !name) {
+      step("Selecting a table transform");
+      const catalog =
+        files.length === 1
+          ? skills()
+              .filter((t) => t.version.length === 64)
+              .map((t) => ({
+                ref: t.name + "@" + t.version,
+                task: t.capability,
+              }))
+          : [];
+      if (catalog.length) {
+        const selection = await model.ask(
+          "Choose a compatible registered transform or new.",
+          { text, catalog },
+          z.strictObject({
+            ref: z.enum(["new", ...catalog.map((t) => t.ref)]),
+          }),
+        );
+        if (selection.ref !== "new") ref = SkillRef.parse(selection.ref);
+      }
+      if (!ref) {
+        const choice = await model.ask(
+          "Name this new table transform using a short lowercase slug.",
+          { text },
+          z.strictObject({ create: SkillName }),
+        );
         name = choice.create;
-        ensure(ref || name, "No compatible transform selected");
       }
     }
     const mode = w.mode;
@@ -184,7 +205,24 @@ export async function executeWish(
     }
     reset();
     let delivery: string[] = [];
-    if (mode === "software") {
+    if (preset) {
+      step("Checking bundled Snake game");
+      const source = readBounded(safe(home, "examples/snake.html"), 100000)
+        .toString("utf8")
+        .replaceAll("\r\n", "\n");
+      ensure(
+        hash(source) ===
+          "f6085c374e01272a77ed8078ec688abe0e5bdc05a929b87008fa8d6e6037cddb",
+        "Bundled Snake checksum mismatch",
+      );
+      ensure(
+        !restricted(source, c.branding.forbiddenTerms),
+        "Restricted terms in bundled game",
+      );
+      atomic(join(work, "snake.html"), source);
+      delivery = ["snake.html"];
+      w.checks = ["Bundled Snake preset SHA256"];
+    } else if (mode === "software") {
       ensure(
         software,
         "Select software mode and approve the source references",

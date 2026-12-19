@@ -24,11 +24,13 @@ import {
 import { api, login, failure } from "./client.js";
 import type { Wish } from "../src/wishes/types.js";
 import type { skills } from "../src/skills/index.js";
+import { views, Workbench } from "./workbench.js";
 import { Viewer } from "./viewer.js";
 import "./studio.css";
 
 type Home = {
   models: string[];
+  endpoint?: { provider: string; url: string; model: string };
   history: Wish[];
   active: string;
   initial?: string;
@@ -262,6 +264,16 @@ function Studio({ home }: { home: Home }) {
         <Plus />
         New wish
       </button>
+      {views.map(([name, Icon]) => (
+        <button
+          key={name}
+          className={view === name ? "selected" : ""}
+          onClick={() => navigate(name)}
+        >
+          <Icon />
+          {name}
+        </button>
+      ))}
       <a href="/editor">
         <Clapperboard />
         Video editor
@@ -298,7 +310,8 @@ function Studio({ home }: { home: Home }) {
       </button>
     </>
   );
-  const special = view === "settings" || view === "skills";
+  const bench = views.some(([name]) => name === view);
+  const special = bench || view === "settings" || view === "skills";
   return (
     <>
       <aside className={menu ? "shown" : ""}>{nav}</aside>
@@ -313,43 +326,66 @@ function Studio({ home }: { home: Home }) {
           </button>
           <span>{home.project.name}</span>
           <ChevronRight />
-          {special
-            ? view === "settings"
-              ? "Settings"
-              : "Skill library"
-            : w
-              ? "Wish details"
-              : "New wish"}
+          {bench
+            ? view
+            : special
+              ? view === "settings"
+                ? "Settings"
+                : "Skill library"
+              : w
+                ? "Wish details"
+                : "New wish"}
           <small>
             <i />
-            Local workspace
+            {home.endpoint
+              ? home.endpoint.provider + " / " + home.model
+              : "Local workspace"}
           </small>
         </header>
         <section className={w || special ? "detail" : "welcome"}>
-          {view === "settings" ? (
+          {bench ? (
+            <Workbench
+              endpoint={home.endpoint?.url}
+              key={view}
+              view={view}
+              models={home.models}
+            />
+          ) : view === "settings" ? (
             <>
               <h1>Local settings</h1>
               <div className="sheet">
                 <h3>
                   <Monitor /> Model
                 </h3>
-                <p>
-                  llama.cpp · {home.model} ·{" "}
-                  {home.ready ? "Weights present" : "Weights missing"}
-                </p>
-                <label>
-                  Model for new wishes{" "}
-                  <select value={model} onChange={(e) => pick(e.target.value)}>
-                    <option value="">Configured default</option>
-                    {home.models.map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
-                  </select>
-                </label>
-                <p>
-                  Place GGUF files in models/ before opening Studio. These
-                  choices apply to this tab.
-                </p>
+                {home.endpoint ? (
+                  <p>
+                    {home.model} via {home.endpoint.url}. Requests use this
+                    endpoint.
+                  </p>
+                ) : (
+                  <>
+                    <p>
+                      llama.cpp · {home.model} ·{" "}
+                      {home.ready ? "Weights present" : "Weights missing"}
+                    </p>
+                    <label>
+                      Model for new wishes{" "}
+                      <select
+                        value={model}
+                        onChange={(e) => pick(e.target.value)}
+                      >
+                        <option value="">Configured default</option>
+                        {home.models.map((m) => (
+                          <option key={m}>{m}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <p>
+                      Place GGUF files in models/ before opening Studio. These
+                      choices apply to this tab.
+                    </p>
+                  </>
+                )}
                 <h3>Budgets</h3>
                 <p>
                   {home.budgets.maxTokens.toLocaleString()} tokens ·{" "}
@@ -638,7 +674,10 @@ function Studio({ home }: { home: Home }) {
                   checked={approved}
                   onChange={(e) => approve(e.target.checked)}
                 />
-                I authorize this wish and its attachments for local use.
+                {home.endpoint
+                  ? "I authorize this wish and attachment-derived data to be sent to " +
+                    home.endpoint.url
+                  : "I authorize this wish and its attachments for local use."}
               </label>
               <div className="ideas">
                 {ideas.map(({ name, icon: Icon, text, mode }) => (
@@ -662,10 +701,16 @@ function Studio({ home }: { home: Home }) {
         </section>
         <footer>
           <ShieldCheck />
-          Local only ·{" "}
-          {home.ready
-            ? "GGUF available"
-            : "No GGUF loaded · presets and editor available"}
+          {home.endpoint ? (
+            <span>Inference via {home.endpoint.url}</span>
+          ) : (
+            <>
+              Local only ·{" "}
+              {home.ready
+                ? "GGUF available"
+                : "No GGUF loaded · presets and editor available"}
+            </>
+          )}
         </footer>
       </main>
     </>

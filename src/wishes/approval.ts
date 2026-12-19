@@ -48,6 +48,10 @@ export function approveWish(input: unknown, files: Attachment[] = []) {
     mode !== "editor" || files.length === 0,
     "Attach media in the editor after launch, or select video for a finished edit",
   );
+  ensure(
+    !r.model || !c.endpoint,
+    "Remove the GGUF override when using an API provider",
+  );
   if (r.model)
     ensure(
       statSync(local("models/" + r.model), { throwIfNoEntry: false })?.isFile(),

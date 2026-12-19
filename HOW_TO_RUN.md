@@ -1,6 +1,48 @@
 # How to run Genie
 
-## Start Studio
+## Select a workflow
+
+Start with the [standalone quickstart](README.md#run-from-a-fresh-clone). Use [provider setup](docs/providers.md) to connect an API instead of installing local weights. The [MCP instructions](README.md#use-genie-as-an-agent) explain how to use the tools from a host agent.
+
+## Windows local AI
+
+Use x64 Node 24, npm, curl and optionally Python 3.12 on PATH. Substitute the path to your checkout in CMD.
+
+~~~cmd
+cd /d C:\path\to\Genie
+npm run setup:local
+npm run studio
+~~~
+
+Setup reinstalls locked dependencies with lifecycle scripts disabled, builds Genie, downloads [Qwen2.5-Coder 1.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/blob/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf) and verifies SHA256 before installing it as models/model.gguf. Allow 1.12 GB for weights plus space for npm dependencies. Setup preserves existing models. If interrupted, inspect and move aside the incomplete .part file before retrying. Setup needs internet access. Chat runs locally without an API key.
+
+Open the private URL printed by Studio. On subsequent starts use **npm run studio**. AI assistant offers chat and advisory plans. Model manager shows installed files and a live prompt test. System health separates analysis, inference, isolated builds and media. The doctor command returns exit code 2 if full generation is unavailable, even when chat works.
+
+~~~cmd
+npm run doctor
+npm run model:test
+node dist/cli/index.js chat "Describe a task tracker"
+node dist/cli/index.js chat "Create a task tracker with search" --plan
+~~~
+
+In genie.config.json, inference.runtime selects native or docker. The native profile starts at 4096 context tokens, two threads and one request per workspace. Close heavy programs on an 8 GB machine. Shorten requests or clear history on context errors. Higher contextSize consumes more memory. For custom trusted GGUF files set modelPath to a workspace-relative path and run the model test directly. Setup verifies only the Qwen file. Configuration changes invalidate existing approvals.
+
+For isolated inference on Linux choose docker or omit runtime. Docker uses a fixed 32768-token context and two threads. Software builds and release checks require the Linux prerequisites below. With native context sizes up to 4096, a single short full-stack requirement uses a compact one-behavior specification. Single-behavior full-stack plans group both required entry points into one module. The small model may return incomplete JSON or invalid specifications for full module plans. Review outputs, simplify the requirements or try a more capable model.
+
+## Investigate approved inputs
+
+Approve a manifest as shown below, then open **Investigation** and enter its workspace-relative path. Select saved runs to reopen them. Search terms match word prefixes including file paths. Select a fact to filter inferred links and click an endpoint to navigate related links. Review evidence and unknowns before creating a module plan. Chat drafts cannot replace specification checks. Export JSON or Markdown from the investigation and keep these reports private.
+
+~~~cmd
+node dist/cli/index.js investigation-summary --run RUN_ID
+node dist/cli/index.js search-evidence --run RUN_ID --query task --limit 20 --offset 0
+node dist/cli/index.js get-relationships --run RUN_ID
+node dist/cli/index.js next-steps --run RUN_ID
+~~~
+
+Use the ID from analysis. Add --node ID for a specific endpoint or supporting fact. Use CLI pagination for results beyond the first 50 matches or links in Studio. MCP exposes these commands with the genie_ prefix and underscores. The restricted builder retains its allowlist. Each search builds a temporary SQLite FTS5 index from approved evidence. Python analysis uses the bundled fallback parser when Python is missing, parsing fails or source exceeds 512 KiB. Keep parser availability consistent for checkpoint replay.
+
+## Start Studio on Linux
 
 Use Linux with Git, npm and Node.js 22 or 24. The initial dependency installation needs registry access or a populated npm cache. You can open Studio without Docker or an AI model.
 
@@ -46,7 +88,7 @@ Find verified files under `output/wish-WISH_ID/` or select the wish in Studio. F
 ## Enable free-form generation
 
 1. On Linux x86-64, configure local rootless Docker with BuildKit, seccomp and delegated cgroup v2 controllers.
-2. Place an authorized, instruction-tuned GGUF model at `models/model.gguf`. Choose one with a 32k context that fits the 6 GiB inference limit. Set branding, stack and budgets in [genie.config.json](genie.config.json).
+2. Configure a [provider](docs/providers.md). For Docker inference, place an authorized, instruction-tuned GGUF model at `models/model.gguf`. Choose one with a 32k context that fits the 6 GiB inference limit. Set branding, stack and budgets in [genie.config.json](genie.config.json).
 3. Run preparation with network access to fetch pinned tools, build the offline images and populate the vulnerability databases. Refresh the databases at least weekly.
 
 ```sh

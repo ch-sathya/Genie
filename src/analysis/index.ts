@@ -1,3 +1,6 @@
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { home } from "../domain/fs.js";
 import ts from "typescript";
 import { parser } from "@lezer/python";
 import { parse } from "yaml";
@@ -117,6 +120,30 @@ export async function analyze(
       }
       visit(source);
     } else if (a.path.endsWith(".py")) {
+      if (a.bytes.length <= 512 * 1024) {
+        const result = spawnSync(
+          process.platform === "win32" ? "python" : "python3",
+          ["-I", "-S", "-B", join(home, "scripts", "python-facts.py")],
+          {
+            input: body,
+            encoding: "utf8",
+            timeout: 3000,
+            maxBuffer: 1024 * 1024,
+            windowsHide: true,
+          },
+        );
+        if (result.status === 0) {
+          const rows = JSON.parse(result.stdout) as [number, string, string][];
+          for (const [line, method, value] of rows) {
+            if (method === "import") dependency(line, value);
+            else add("line " + line, method, value);
+          }
+          if (!rows.length)
+            unknowns.push("No interpretable behavior for " + a.hash);
+          continue;
+        }
+      }
+      limitations.push("Used fallback Python parser for " + a.hash);
       const starts = [0];
       for (const m of body.matchAll(/\n/g)) starts.push(m.index + 1);
       let line = 1;

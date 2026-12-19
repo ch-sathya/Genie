@@ -20,7 +20,7 @@ import {
 } from "../generation/plan.js";
 import { verify } from "../verification/index.js";
 import { inventory } from "../security/index.js";
-import { llama } from "../inference/index.js";
+import { configuredModel } from "../inference/index.js";
 import { create, lock, path, persist, read } from "../checkpoints/index.js";
 import { atomic, ensure, hash, json, local, save } from "../domain/fs.js";
 import {
@@ -60,13 +60,16 @@ export function report(id: string) {
     checks: s.checks.map((v) => ({ ...v, detail: redact(v.detail) })),
   };
 }
-export function evidencePage(id: string, offset = 0, limit = 20) {
+export function approvedEvidence(id: string) {
   const s = read(id);
   ensure(
     s.approval === approved(s.manifest).digest && s.stage !== "created",
     "Evidence unavailable",
   );
-  const e = json<Evidence>(path(id, "evidence.json"));
+  return json<Evidence>(path(id, "evidence.json"));
+}
+export function evidencePage(id: string, offset = 0, limit = 20) {
+  const e = approvedEvidence(id);
   return {
     id: e.id,
     total: e.facts.length,
@@ -126,7 +129,7 @@ export async function execute(
       checkpoint();
     }
     const done = () => stages.indexOf(s.stage) >= stages.indexOf(goal);
-    const model = services.model ?? llama(c, s, deadline, checkpoint);
+    const model = services.model ?? configuredModel(c, s, deadline, checkpoint);
     s.status = "running";
     delete s.error;
     checkpoint();
@@ -281,7 +284,7 @@ export async function execute(
                   "- " +
                   (v.passed ? "PASS " : "FAIL ") +
                   v.name +
-                  " — " +
+                  " â€” " +
                   v.detail,
               )
               .join("\n") + "\n",

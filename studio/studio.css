@@ -463,3 +463,62 @@ summary {
     flex-shrink: 0;
   }
 }
+
+aside {
+  overflow-y: auto;
+}
+.bench {
+  overflow-wrap: anywhere;
+}
+.bench .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+.bench .actions button,
+.bench .sheet button {
+  background: #302946;
+  color: #e3dcff;
+  max-width: 100%;
+}
+.bench .actions button:hover,
+.bench button.fact:hover {
+  background: #403462;
+}
+.bench .sheet {
+  margin: 10px 0;
+}
+.bench p {
+  white-space: pre-wrap;
+}
+.bench input,
+.bench textarea,
+.bench select {
+  max-width: 100%;
+  padding: 12px;
+  background: #1d1c24;
+  border: 1px solid #43404f;
+  border-radius: 10px;
+}
+.bench input {
+  flex: 1;
+  min-width: 160px;
+}
+.bench select,
+.bench .fact {
+  width: 100%;
+}
+.bench .fact {
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+}
+.bench small {
+  color: #b7aecf;
+}
+.bench summary {
+  cursor: pointer;
+  color: var(--accent);
+}
