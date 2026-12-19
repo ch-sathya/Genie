@@ -10,10 +10,11 @@ const signal = new AbortController();
 for (const ev of ["SIGINT", "SIGTERM"]) process.once(ev, () => signal.abort());
 const base = new URL(".", import.meta.url);
 const url = await listen(
-  4318,
+  { port: 4318, host: "127.0.0.1", cloud: false },
   signal.signal,
   (path) => {
-    if (path === "/") return { mime: "text/html", data: shell("editor") };
+    if (path === "/")
+      return { mime: "text/html", data: shell("editor", false, true) };
     if (path === "/editor.js" || path === "/editor.css")
       return {
         mime: path.endsWith("js") ? "text/javascript" : "text/css",

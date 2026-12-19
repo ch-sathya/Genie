@@ -8,6 +8,8 @@ import {
   AnimationMixer,
   Clock,
   Mesh,
+  Box3,
+  Vector3,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -29,12 +31,26 @@ export function Viewer({ src }: { src: string }) {
     const light = new DirectionalLight(0xffffff, 3);
     light.position.set(2, 4, 3);
     scene.add(new HemisphereLight(0xffffff, 0x666699, 1.6), light);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(host.clientWidth, 340);
     host.append(renderer.domElement);
     let disposed = false;
     new GLTFLoader().load(src, (model) => {
       if (disposed) return;
       scene.add(model.scene);
+      const bounds = new Box3().setFromObject(model.scene);
+      if (!bounds.isEmpty()) {
+        bounds.getCenter(controls.target);
+        const size = bounds.getSize(new Vector3());
+        const distance =
+          Math.max(size.y, size.x / camera.aspect) * 1.42 + size.z * 0.46;
+        camera.position
+          .copy(controls.target)
+          .addScaledVector(new Vector3(0.34, 0.15, 1).normalize(), distance);
+        camera.far = Math.max(5000, distance * 10);
+        camera.updateProjectionMatrix();
+        controls.update();
+      }
       const mixer = new AnimationMixer(model.scene),
         clock = new Clock();
       for (const clip of model.animations) mixer.clipAction(clip).play();

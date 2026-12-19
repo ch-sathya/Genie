@@ -12,7 +12,13 @@
   },
   "scripts": {
     "setup:local": "npm ci --ignore-scripts --include=optional && npm run build && node scripts/setup-local.mjs && npm run model:test",
+    "tools:install": "node scripts/install-tools.mjs",
+    "model:benchmark": "node scripts/benchmark.mjs",
+    "model:upgrade": "node scripts/setup-local.mjs --upgrade",
     "model:test": "node scripts/test-model.mjs",
+    "start": "node dist/cli/index.js serve",
+    "test:cloud": "npm run build && vitest run tests/integration/cloud.test.ts tests/unit/history.test.ts --no-file-parallelism",
+    "test:cloud:browser": "npm run build && node scripts/check-cloud.mjs",
     "studio": "node dist/cli/index.js serve",
     "doctor": "node dist/cli/index.js doctor",
     "build": "tsc -p tsconfig.json && node scripts/studio.mjs",
@@ -23,6 +29,8 @@
     "security": "npm run build && node scripts/security.mjs",
     "genie": "node dist/cli/index.js",
     "schemas": "node scripts/schemas.mjs",
+    "test:lab": "npm run build && node scripts/check-lab.mjs",
+    "test:studio": "npm run build && node scripts/check-studio.mjs",
     "test:containers": "npm run build && node scripts/containers.mjs",
     "test:repair": "npm run build && node scripts/repair.mjs",
     "test:creative": "npm run build && node scripts/creative.mjs",
@@ -60,5 +68,10 @@
   "optionalDependencies": {
     "@embedded-postgres/linux-x64": "17.12.0-beta.19",
     "node-llama-cpp": "3.22.4"
+  },
+  "overrides": {
+    "cmake-js": {
+      "tar": "8.1.10"
+    }
   }
 }

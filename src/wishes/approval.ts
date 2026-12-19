@@ -35,12 +35,19 @@ export function approveWish(input: unknown, files: Attachment[] = []) {
       (!r.definition || r.create),
     "Choose one skill or project",
   );
+  if (r.game)
+    ensure(
+      !files.length && !r.recipe && !r.skill && !r.create && r.mode === "auto",
+      "Use the game builder without attachments or another mode",
+    );
   if (r.skill) loadSkill(r.skill);
   let mode = route(r);
   if (
     mode === "auto" &&
     files.some((f) =>
-      /\.(zip|har|trace|network|md|tsx?|jsx?|py)$/i.test(f.name),
+      /\.(zip|har|trace|network|md|tsx?|jsx?|py|html?|css|map|cs|java|kt|rs|go|apk|jar|wasm|dll|exe|whl|elf)$/i.test(
+        f.name,
+      ),
     )
   )
     mode = "software";

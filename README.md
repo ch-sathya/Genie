@@ -4,6 +4,32 @@
 
 [Setup](HOW_TO_RUN.md) | [Model providers](docs/providers.md) | [Project agenda](AGENDA.md) | [Capabilities](CAPABILITIES.md) | [Security](SECURITY.md) | [Verification](docs/verification.md)
 
+## Run locally or deploy on Render
+
+| Workflow | Start here | Access |
+|---|---|---|
+| Windows desktop | Run `npm run setup:local`, then open `Start Genie.cmd` | Private browser link on this PC |
+| Local Studio on Node 24 | `npm ci --ignore-scripts --include=dev`, `npm run build`, `npm start` | Loopback port 4317 by default |
+| Render, including mobile browsers | Deploy [render.yaml](render.yaml) using the [deployment guide](DEPLOYMENT.md) | Single-user HTTPS chat and planning |
+
+**Render setup.** The Blueprint sets `HOST=0.0.0.0`, `GENIE_DEPLOYMENT=cloud`, `NODE_ENV=production` and generates `GENIE_AUTH_SECRET`. Render supplies `PORT` and `RENDER_EXTERNAL_URL`. Retrieve the generated secret privately in the Environment panel. Set `GENIE_PROVIDER`, `GENIE_MODEL` and `GENIE_API_KEY` for hosted inference. Health checks use `/healthz`. Engineering, uploads and local tools stay on the desktop. Cloud chat storage is ephemeral unless you mount a private disk.
+
+[Architecture](ARCHITECTURE.md) | [Model and hardware guide](MODELS.md) | [Render variables](DEPLOYMENT.md) | [REA comparison](docs/rea-comparison.md)
+
+![Genie desktop assistant in a test workspace](docs/studio-preview.png)
+
+## Manage conversations and wishes
+
+In **AI assistant**, choose **New chat** to start a saved conversation. Search by title or message. Use the pencil to rename and the trash icons to remove a chat or message. **Clear** resets the draft. **Temporary chat** skips the server conversation store. Up to four previous exchanges are sent to the selected model.
+
+In **Recent wishes**, filter by text or use the trash icon beside a wish. The heading's trash icon clears all wish history including entries older than the visible 100. Exports are kept in `output/wish-ID` by default. Select the checkbox only if you also want verified exports removed. Active jobs must finish or be cancelled first. Independent engineering runs and their inputs remain available.
+
+## Windows Analysis Lab
+
+Open **Start Genie.cmd** and choose **Analysis Lab** for trusted native, Android, .NET and firmware inputs, recorded logs or live diagnostics. Run `npm run tools:install` after setup to install the optional providers. [Read the architecture, limits and CLI guide](docs/analysis-lab.md).
+
+The optional `npm run model:upgrade` downloads Qwen2.5-Coder 3B Instruct alongside 1.5B Instruct. Run `npm run model:benchmark` with heavy tools idle to compare them before switching.
+
 ## Choose a workflow
 
 | Goal | Start here | What you need |
@@ -48,7 +74,19 @@ node dist/cli/index.js get-relationships --run RUN_ID
 node dist/cli/index.js next-steps --run RUN_ID
 ```
 
-Compare separately approved snapshots with `compare-runs --baseline OLD_ID --run NEW_ID`. The comparison counts added and removed observations by path, extraction method and content. Line shifts alone do not create changes. Use `--offset` and `--limit` for pagination.
+Compare separately approved snapshots with `compare-runs --baseline OLD_ID --run NEW_ID`. The comparison counts added and removed observations by path, extraction method and content. Line shifts alone do not create changes. Use `--offset` and `--limit` for pagination. In Studio, open a saved investigation, select a different baseline and click **Compare runs**. See the [inspection coverage matrix](docs/rea-comparison.md) for file formats and limitations.
+
+## Build a game on Windows
+
+Double-click `Start Genie.cmd` from a built checkout. The launcher opens a private loopback session in your browser. Leave the console open while using Studio and press Ctrl+C to stop it.
+
+Choose **Game builder**. Set the title, palette, size, number of diamonds and seed, then select **Build and play**. Every board is checked for a reachable exit and reachable collectibles. Use arrows, WASD or swipe. Download `game.html` for offline play and `game.json` to reproduce the board.
+
+```sh
+node dist/cli/index.js wish "Build a maze" --game examples/wishes/maze.json --approve
+```
+
+This builder generates a maze from a fixed game engine and validated settings. It never runs arbitrary model-written JavaScript in the Studio origin. Full software generation and media rendering have separate Linux requirements.
 
 ## Bring a model
 

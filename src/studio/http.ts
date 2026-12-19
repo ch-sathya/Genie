@@ -1,3 +1,4 @@
+import { sessions, type Deployment } from "./deployment.js";
 import { randomBytes } from "node:crypto";
 import {
   createServer,
@@ -49,7 +50,7 @@ export function download(
     .pipe(res);
 }
 export function listen(
-  port: number,
+  config: Deployment,
   signal: AbortSignal,
   ui: (path: string) => { mime: string; data: Buffer } | undefined,
   handle: (
@@ -60,17 +61,21 @@ export function listen(
     res: ServerResponse,
   ) => Promise<unknown>,
 ) {
-  const key = randomBytes(32).toString("hex"),
-    session = randomBytes(32).toString("hex");
+  const { cloud, port } = config;
+  const key = cloud ? "" : randomBytes(32).toString("hex");
+  const auth = sessions(cloud ? config.secret : key, cloud);
   let host = "",
+    origin = "",
+    cookie = "",
     busy = false;
   const server = createServer(
     { requestTimeout: 120000, headersTimeout: 10000 },
     async (req, res) => {
+      if (cloud) res.setHeader("Strict-Transport-Security", "max-age=31536000");
       res.setHeader("Cache-Control", "no-store");
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
       );
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Referrer-Policy", "no-referrer");
@@ -78,20 +83,42 @@ export function listen(
       let claimed = false;
       try {
         const path = req.url ?? "";
-        ensure(
-          req.headers.host === host &&
-            (!req.headers.origin || req.headers.origin === "http://" + host),
-          "Invalid origin",
-        );
         const post = req.method === "POST";
-        ensure(
+        const deny = (status: number) => {
+          res.statusCode = status;
+          res.end(
+            JSON.stringify({
+              error:
+                status === 401
+                  ? "Sign in required"
+                  : status === 429
+                    ? "Too many attempts. Try again in a minute."
+                    : "Request rejected",
+            }),
+          );
+        };
+        if (
+          req.headersDistinct.host?.length !== 1 ||
+          (req.headersDistinct.origin?.length ?? 0) > 1 ||
+          req.headers.host !== host ||
+          (req.headers.origin !== undefined && req.headers.origin !== origin)
+        )
+          return deny(403);
+        if (
           post
-            ? req.headers.origin === "http://" + host &&
-                req.headers["x-genie"] === "1"
-            : req.method === "GET",
-          "Local requests only",
-        );
-        if (!post) {
+            ? req.headers.origin !== origin || req.headers["x-genie"] !== "1"
+            : req.method !== "GET"
+        )
+          return deny(403);
+        if (!post && path === "/healthz") {
+          res.end('{"status":"ok"}');
+          return;
+        }
+        if (
+          !post &&
+          (!cloud ||
+            ["/", "/studio.js", "/studio.css", "/lamp.svg"].includes(path))
+        ) {
           const page = ui(path);
           if (page) {
             res.setHeader("Content-Type", page.mime);
@@ -99,40 +126,55 @@ export function listen(
             return;
           }
         }
-        if (
-          post &&
-          path === "/login" &&
-          req.headers.authorization === "Bearer " + key
-        ) {
-          res.setHeader(
-            "Set-Cookie",
-            "genie" +
-              port +
-              "=" +
-              session +
-              "; HttpOnly; SameSite=Strict; Path=/",
-          );
+        const flags =
+          "; HttpOnly; SameSite=Strict; Path=/" + (cloud ? "; Secure" : "");
+        if (post && path === "/login") {
+          const result = auth.login(req.headers.authorization ?? "");
+          if (!result.token) return deny(result.status);
+          res.setHeader("Set-Cookie", cookie + "=" + result.token + flags);
           res.end("{}");
           return;
         }
-        if (
-          !req.headers.cookie
-            ?.split("; ")
-            .includes("genie" + port + "=" + session)
-        ) {
-          res.statusCode = 401;
-          res.end('{"error":"Open the private link printed by Genie"}');
+        const token =
+          req.headers.cookie
+            ?.split(/;\s*/)
+            .find((x) => x.startsWith(cookie + "="))
+            ?.slice(cookie.length + 1) ?? "";
+        if (!auth.valid(token)) return deny(401);
+        if (post && path === "/logout") {
+          auth.revoke(token);
+          res.setHeader("Set-Cookie", cookie + "=; Max-Age=0" + flags);
+          res.end("{}");
           return;
+        }
+        if (cloud) {
+          if (
+            !(post
+              ? ["/chat", "/conversations"].includes(path)
+              : ["/home", "/conversations"].includes(path))
+          )
+            return deny(403);
+          if (
+            post &&
+            !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(
+              req.headers["content-type"] ?? "",
+            )
+          )
+            return deny(415);
+          if (Number(req.headers["content-length"] ?? 0) > 131072)
+            return deny(413);
         }
         let data: unknown;
         const files: Attachment[] = [];
         if (post) {
+          if (cloud && busy) return deny(409);
           ensure(!busy, "Another upload is pending");
           busy = claimed = true;
           const chunks: Buffer[] = [];
           let bytes = 0;
           for await (const chunk of req) {
             bytes += chunk.length;
+            if (cloud && bytes > 131072) return deny(413);
             ensure(bytes <= 130 * 1024 * 1024, "Upload exceeds 130 MiB");
             chunks.push(chunk);
           }
@@ -163,8 +205,9 @@ export function listen(
         res.statusCode = 400;
         res.end(
           JSON.stringify({
-            error:
-              e instanceof z.ZodError
+            error: cloud
+              ? "Request failed. Check the input or provider configuration."
+              : e instanceof z.ZodError
                 ? e.issues[0]?.path.join(".") + " " + e.issues[0]?.message
                 : e instanceof Error
                   ? e.message.slice(0, 400)
@@ -176,6 +219,11 @@ export function listen(
       }
     },
   );
+  if (cloud) {
+    server.maxConnections = 64;
+    server.maxRequestsPerSocket = 100;
+    server.setTimeout(100000);
+  }
   signal.addEventListener(
     "abort",
     () => {
@@ -186,17 +234,23 @@ export function listen(
   );
   return new Promise<string>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, "127.0.0.1", () => {
+    server.listen(port, config.host, () => {
       const addr = server.address();
       if (!addr || typeof addr === "string")
         return reject(Error("No local address"));
-      host = "127.0.0.1:" + addr.port;
-      resolve("http://" + host + "/#" + key);
+      host = cloud ? config.authority : "127.0.0.1:" + addr.port;
+      origin = cloud ? config.origin : "http://" + host;
+      cookie = cloud ? "__Host-genie" : "genie" + addr.port;
+      resolve(cloud ? origin + "/" : origin + "/#" + key);
     });
   });
 }
-export function shell(page: "studio" | "editor") {
+export function shell(
+  page: "studio" | "editor",
+  cloud = false,
+  portable = false,
+) {
   return Buffer.from(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Genie · ${page}</title><link rel="stylesheet" href="/${page}.css"></head><body><div id="root"></div><script src="/${page}.js" defer></script></body></html>`,
+    `<!doctype html><html lang="en" data-cloud="${cloud}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="${portable ? "data:," : "/lamp.svg"}"><title>Genie · ${page}</title><link rel="stylesheet" href="/${page}.css"></head><body><div id="root"></div><script src="/${page}.js" defer></script></body></html>`,
   );
 }

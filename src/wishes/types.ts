@@ -1,3 +1,4 @@
+import { Game } from "../games/index.js";
 import { z } from "zod";
 import { runId } from "../domain/types.js";
 import { Recipe } from "../media/types.js";
@@ -22,6 +23,7 @@ export const Request = z.strictObject({
     .regex(/^[a-zA-Z0-9_.-]+\.gguf$/)
     .optional(),
   recipe: Recipe.optional(),
+  game: Game.optional(),
   skill: SkillRef.optional(),
   create: SkillName.optional(),
   definition: Definition.optional(),
@@ -53,6 +55,7 @@ export const Wish = z.object({
 });
 export type Wish = z.infer<typeof Wish>;
 export function route(r: Request): Request["mode"] {
+  if (r.game) return "software";
   if (r.recipe) return r.recipe.kind;
   if (r.skill || r.create) return "data";
   if (r.mode !== "auto") return r.mode;

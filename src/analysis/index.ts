@@ -5,6 +5,7 @@ import ts from "typescript";
 import { parser } from "@lezer/python";
 import { parse } from "yaml";
 import { hash, ensure } from "../domain/fs.js";
+import { inspection } from "../artifacts/inspect.js";
 import { expand } from "../artifacts/index.js";
 import type { Asset } from "../domain/types.js";
 import type { Evidence, Fact, Edge } from "../evidence/types.js";
@@ -91,7 +92,68 @@ export async function analyze(
         previousEvent = eventId;
       }
     }
-    if (/\.[cm]?[jt]sx?$/i.test(a.path)) {
+    const kind = inspection(a.path);
+    if (kind) {
+      body.split("\n").forEach((v, i) => add("record " + (i + 1), kind, v));
+      if (body.includes("Unrecognized or truncated"))
+        unknowns.push("Unrecognized header for " + a.hash);
+      if (
+        !limitations.includes(
+          "Header and package inventories report declarations only. No code or signatures verified.",
+        )
+      )
+        limitations.push(
+          "Header and package inventories report declarations only. No code or signatures verified.",
+        );
+    } else if (/\.(html?|css|java|kt|cs|rs|go)$/i.test(a.path)) {
+      const web = /\.html?$/i.test(a.path),
+        style = /\.css$/i.test(a.path);
+      const lines = body.split("\n");
+      for (const [i, line] of lines.entries()) {
+        const location = "line " + (i + 1);
+        if (web) {
+          for (const tag of line.matchAll(
+            /<(button|form|input|select|textarea|a|script|link|nav|main|video|canvas|img)\b([^>]{0,1200})>/gi,
+          )) {
+            const attrs = [
+              ...tag[2]!.matchAll(
+                /\s(aria-label|role|href|src|method|action|type|id|name)\s*=\s*["']([^"']{1,180})["']/gi,
+              ),
+            ].map((v) => v[1] + "=" + v[2]);
+            add(location, "HTML element", tag[1] + " " + attrs.join(" "));
+          }
+        } else if (style) {
+          for (const match of line.matchAll(/([^{};]{1,260})\{/g))
+            add(location, "CSS selector", match[1]!.trim());
+        } else {
+          const decl =
+            /^\s*(?:(?:public|internal|open|private|protected|sealed|abstract|final|static|async|pub|export)\s+)*(class|enum|interface|struct|record|func|fn|fun|trait|object|namespace|package|import|use|using|type)\s+([\w.:/]+)/.exec(
+              line,
+            );
+          if (decl)
+            add(
+              location,
+              "source declaration",
+              decl[1] + " " + decl[2]!.slice(0, 160),
+            );
+        }
+      }
+      limitations.push(
+        "Line-based source candidates may omit multiline declarations or include comments: " +
+          a.hash,
+      );
+    } else if (/\.map$/i.test(a.path)) {
+      const map = record(JSON.parse(body));
+      ensure(
+        map.version === 3 &&
+          Array.isArray(map.sources) &&
+          map.sources.length <= 2500,
+        "Unsupported source map",
+      );
+      for (const [i, source] of map.sources.entries())
+        if (typeof source === "string")
+          add("sources[" + i + "]", "source map", source.slice(0, 512));
+    } else if (/\.[cm]?[jt]sx?$/i.test(a.path)) {
       const source = ts.createSourceFile(a.path, body, ts.ScriptTarget.Latest);
       function visit(n: ts.Node) {
         const line =
@@ -116,6 +178,33 @@ export async function analyze(
             "route candidate",
             n.expression.name.text + " " + n.arguments[0].text,
           );
+        if (
+          ts.isCallExpression(n) &&
+          n.arguments[0] &&
+          ts.isStringLiteral(n.arguments[0])
+        ) {
+          const callee = ts.isIdentifier(n.expression)
+            ? n.expression.text
+            : ts.isPropertyAccessExpression(n.expression)
+              ? n.expression.name.text
+              : "";
+          if (callee === "require") dependency(line, n.arguments[0].text);
+          else if (
+            [
+              "addEventListener",
+              "handle",
+              "invoke",
+              "send",
+              "on",
+              "fetch",
+            ].includes(callee)
+          )
+            add(
+              "line " + line,
+              "interaction candidate",
+              callee + " " + n.arguments[0].text.slice(0, 300),
+            );
+        }
         ts.forEachChild(n, visit);
       }
       visit(source);

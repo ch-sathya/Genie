@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { analyzeLab, toolStatus } from "../lab/index.js";
+import { basename } from "node:path";
 import { wishCli } from "./wish.js";
 import { Command } from "commander";
 import { approveRequest } from "../authorization/request.js";
@@ -22,6 +24,45 @@ const cli = new Command()
 function print(data: unknown) {
   console.log(JSON.stringify(data, null, cli.opts().json ? 0 : 2));
 }
+cli
+  .command("tools")
+  .command("doctor")
+  .action(() => print(toolStatus()));
+cli
+  .command("lab")
+  .command("analyze <mode> <file>")
+  .requiredOption("--approve")
+  .action(async (mode, file, options) => {
+    print(
+      await analyzeLab(
+        { mode, approved: options.approve },
+        [{ name: basename(file), bytes: readBounded(local(file)) }],
+        control.signal,
+      ),
+    );
+  });
+cli
+  .command("runtime")
+  .command("monitor")
+  .option("--dotnet <pid>")
+  .option("--android <package>")
+  .requiredOption("--approve")
+  .action(async (options) => {
+    if (!!options.dotnet === !!options.android)
+      throw Error("Select one target");
+    print(
+      await analyzeLab(
+        {
+          mode: options.dotnet ? "dotnet-live" : "android-live",
+          approved: options.approve,
+          target: options.dotnet ?? options.android,
+        },
+        [],
+        control.signal,
+        (line) => console.error(line),
+      ),
+    );
+  });
 cli
   .command("chat <text>")
   .description("Ask the configured model or draft an advisory plan")

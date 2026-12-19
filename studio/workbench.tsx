@@ -1,6 +1,9 @@
+import { Chat } from "./chat.js";
 import { useEffect, useState } from "react";
-import { Bot, Network, Cpu, Activity } from "lucide-react";
+import { Lab } from "./lab.js";
+import { Microscope, Wrench, Bot, Network, Cpu, Activity } from "lucide-react";
 import { api, failure } from "./client.js";
+import type { compareEvidence } from "../src/evidence/investigate.js";
 import type { Evidence, Fact } from "../src/evidence/types.js";
 import type { investigation } from "../src/evidence/investigate.js";
 import type { doctor } from "../src/commands/runtime.js";
@@ -9,7 +12,9 @@ import type { Plan } from "../src/generation/plan.js";
 import type { chat } from "../src/inference/chat.js";
 export const views = [
   ["AI assistant", Bot],
+  ["Analysis Lab", Microscope],
   ["Investigation", Network],
+  ["Tool manager", Wrench],
   ["Model manager", Cpu],
   ["System health", Activity],
 ] as const;
@@ -89,6 +94,8 @@ export function Workbench({
     [matches, filter] = useState<Fact[]>(),
     [node, focus] = useState(""),
     [plan, display] = useState<Plan>(),
+    [baseline, setBaseline] = useState(""),
+    [diff, setDiff] = useState<ReturnType<typeof compareEvidence>>(),
     [page, move] = useState(0);
   async function act(fn: () => Promise<void>) {
     wait(true);
@@ -103,6 +110,7 @@ export function Workbench({
   }
   useEffect(() => {
     void act(async () => {
+      if (view === "Analysis Lab" || view === "Tool manager") return;
       if (view === "Investigation") list(await api("/runs"));
       else if (view !== "AI assistant") update(await api("/health"));
     });
@@ -125,8 +133,25 @@ export function Workbench({
     focus("");
     move(0);
     display(undefined);
+    setBaseline("");
+    setDiff(undefined);
   }
+  if (view === "Analysis Lab" || view === "Tool manager")
+    return <Lab tools={view === "Tool manager"} />;
   const s = snapshot;
+  function compare(offset: number) {
+    if (!baseline || !s) return;
+    return act(async () => {
+      const changes = await api<ReturnType<typeof compareEvidence>>(
+        "/investigate",
+        {
+          command: "compare_runs",
+          args: { baseline, run: s.run, offset, limit: 10 },
+        },
+      );
+      setDiff(changes);
+    });
+  }
   const facts = matches ?? s?.facts ?? [];
   const label = (id: string) =>
     s?.artifacts.find((a) => a.id === id)?.path ??
@@ -139,43 +164,13 @@ export function Workbench({
   return (
     <div className="bench">
       <h1>{view}</h1>
-      {view === "AI assistant" && (
-        <>
-          <p>
-            {endpoint
-              ? "Messages will be sent to " + endpoint + "."
-              : "Ask a question or draft a plan locally."}{" "}
-            Only the last four exchanges are included. Leaving this view clears
-            the conversation.
-          </p>
-          <textarea
-            aria-label="Message"
-            placeholder="What would you like to build?"
-            value={text}
-            onChange={(e) => set(e.target.value)}
-            maxLength={6000}
-          />
-          <div className="actions">
-            <button
-              disabled={busy || !text.trim()}
-              onClick={() => act(() => ask(text))}
-            >
-              Send
-            </button>
-            <button
-              disabled={busy || !text.trim()}
-              onClick={() => act(() => ask(text, true))}
-            >
-              Draft plan
-            </button>
-            <button disabled={busy} onClick={() => append([])}>
-              Clear
-            </button>
-          </div>
-        </>
-      )}
+      {view === "AI assistant" && <Chat endpoint={endpoint} />}
       {health && view === "System health" && (
         <>
+          <p>
+            Built-in games and static analysis work independently of the Linux
+            build and media tools.
+          </p>
           <p>Node {health.node} · Local prerequisites</p>
           {Object.entries(health.capabilities).map(([k, v]) => (
             <div className="sheet" key={k}>
@@ -203,6 +198,14 @@ export function Workbench({
           ) : (
             <>
               <h3>{health.inference.modelPath}</h3>
+              {health.gguf && (
+                <p>
+                  GGUF v{health.gguf.version} /{" "}
+                  {(health.gguf.bytes / 1048576).toFixed(1)} MiB /{" "}
+                  {health.gguf.tensors} tensors / {health.gguf.metadata}{" "}
+                  metadata entries
+                </p>
+              )}
               <p>
                 {health.modelValid
                   ? "GGUF header verified"
@@ -290,6 +293,71 @@ export function Workbench({
               </option>
             ))}
           </select>
+          {s && (
+            <div className="sheet">
+              <h3>Compare snapshots</h3>
+              <p>
+                Choose the earlier run to review added and removed observations.
+              </p>
+              <select
+                aria-label="Baseline investigation"
+                value={baseline}
+                disabled={busy}
+                onChange={(e) => {
+                  setBaseline(e.target.value);
+                  setDiff(undefined);
+                }}
+              >
+                <option value="">Choose a baseline</option>
+                {runs
+                  .filter((r) => r.id !== s.run)
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label} / {r.stage} / {r.id.slice(0, 8)}
+                    </option>
+                  ))}
+              </select>
+              <div className="actions">
+                <button disabled={!baseline || busy} onClick={() => compare(0)}>
+                  Compare runs
+                </button>
+              </div>
+              {diff && (
+                <>
+                  <p role="status">
+                    {diff.added} added, {diff.removed} removed
+                  </p>
+                  {diff.changes.map(({ change, fact, path }, i) => (
+                    <div className="sheet" key={i}>
+                      <b>{change}</b> / {path} / {fact.location}
+                      <p>{fact.observation}</p>
+                      <small>
+                        {fact.method} / {fact.id.slice(0, 12)}
+                      </small>
+                    </div>
+                  ))}
+                  {diff.added + diff.removed > 10 && (
+                    <div className="actions">
+                      <button
+                        disabled={busy || diff.offset === 0}
+                        onClick={() => compare(diff.offset - 10)}
+                      >
+                        Previous changes
+                      </button>
+                      <button
+                        disabled={
+                          busy || diff.offset + 10 >= diff.added + diff.removed
+                        }
+                        onClick={() => compare(diff.offset + 10)}
+                      >
+                        Next changes
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {s && (
             <Research
               key={s.run}

@@ -20,3 +20,6 @@ __pycache__/
 *.trace
 *.network
 /.genie-requests/
+
+/.tools/
+/GenieLabTemp-*/

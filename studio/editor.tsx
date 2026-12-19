@@ -318,6 +318,15 @@ function Editor() {
   return (
     <>
       <header>
+        {location.pathname === "/editor" && (
+          <a
+            className="studio-link"
+            href="/"
+            aria-label="Return to Genie Studio"
+          >
+            &#8592; Studio
+          </a>
+        )}
         <strong>
           <Clapperboard /> Genie Cut
         </strong>

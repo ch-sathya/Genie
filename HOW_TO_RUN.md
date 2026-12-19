@@ -1,8 +1,23 @@
 # How to run Genie
 
+[Windows Analysis Lab](docs/analysis-lab.md) covers Ghidra, JADX, ILSpy, UEFI, debug diagnostics and the optional 3B Instruct benchmark.
+
+## Desktop, server and phone access
+
+- For a first Windows installation run `npm run setup:local` with Node 24, then open `Start Genie.cmd`. Use Ctrl+C to stop it. For a fixed local port run `npm start` after building.
+- On Linux run `npm ci --ignore-scripts --include=dev` and `npm run build` before `npm start`. Follow the Linux isolation steps below for verified builds.
+- On Android or iOS sign in through the HTTPS service described in [Deploy on Render](DEPLOYMENT.md). Phone access provides chat and planning. The desktop private URL is valid on that computer only.
+- Read [Models](MODELS.md) for workstation sizing, custom GGUF files and GPU inference servers. Review [Architecture](ARCHITECTURE.md) for local and cloud data boundaries.
+
 ## Select a workflow
 
 Start with the [standalone quickstart](README.md#run-from-a-fresh-clone). Use [provider setup](docs/providers.md) to connect an API instead of installing local weights. The [MCP instructions](README.md#use-genie-as-an-agent) explain how to use the tools from a host agent.
+
+## Native Windows game workflow
+
+With dependencies installed and the project built, open `Start Genie.cmd` or run `npm run studio`. Choose **Game builder** and select **Build and play**. Collect all diamonds and enter the gold ring. Use the JSON download to keep a copy of the settings. For keyboard control inside Studio, click inside the game first. Both the built-in maze builder and bundled Snake game run without Docker, Linux or a model.
+
+`npm run test:studio` uses the installed Edge browser on Windows and a separate workspace under `.cache`. For other operating systems provide Chromium through `CHROMIUM` or install the Playwright Chromium browser. The test uses synthetic approved inputs and no model endpoint.
 
 ## Windows local AI
 

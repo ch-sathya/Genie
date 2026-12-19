@@ -1,0 +1,71 @@
+.lab {
+  max-width: 860px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.lab fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.lab label {
+  display: block;
+  margin: 16px 0;
+}
+.lab input:not([type="checkbox"]),
+.lab select,
+.lab pre {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #9099ac66;
+  background: transparent;
+  color: inherit;
+  border-radius: 10px;
+  margin: 8px 0;
+}
+.lab select option {
+  color: #212741;
+  background: white;
+}
+.lab button {
+  padding: 10px 14px;
+  background: #7188bb22;
+  border-radius: 10px;
+  max-width: 100%;
+  white-space: normal;
+}
+.lab button.go {
+  background: #5144ce;
+  color: white;
+}
+.lab button:disabled {
+  opacity: 0.5;
+}
+.lab pre {
+  max-height: 52vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.lab b {
+  color: #8176e8;
+}
+.lab .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.lab progress {
+  width: 100%;
+  margin-top: 14px;
+}
+.lab strong {
+  float: right;
+}
+.lab [role="alert"] {
+  color: #da6153;
+}

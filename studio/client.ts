@@ -1,3 +1,4 @@
+export const cloud = document.documentElement.dataset.cloud === "true";
 export async function api<T>(
   path: string,
   data?: unknown,
@@ -10,13 +11,25 @@ export async function api<T>(
     path,
     data === undefined
       ? {}
-      : { method: "POST", headers: { "X-Genie": "1" }, body: form },
+      : cloud
+        ? {
+            method: "POST",
+            headers: { "X-Genie": "1", "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          }
+        : { method: "POST", headers: { "X-Genie": "1" }, body: form },
   );
+  if (cloud && res.status === 401)
+    window.dispatchEvent(new Event("genie-login"));
   const value = await res.json();
   if (!res.ok) throw Error(value.error);
   return value;
 }
 export async function login() {
+  if (cloud) {
+    if (location.hash) history.replaceState(null, "", location.pathname);
+    return;
+  }
   if (location.hash) {
     const key = location.hash.slice(1);
     history.replaceState(null, "", location.pathname);

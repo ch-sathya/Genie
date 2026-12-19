@@ -1,12 +1,18 @@
 # Genie capabilities
 
+The table covers local operation. The [cloud deployment](DEPLOYMENT.md) provides authenticated chat, planning and conversation management only.
+
+[Windows Analysis Lab](docs/analysis-lab.md) covers Ghidra, JADX, ILSpy, UEFI, debug diagnostics and the optional 3B Instruct benchmark.
+
 Start with [How to run Genie](HOW_TO_RUN.md). Each row describes a supported workflow and what must be available locally.
 
 | Goal | What Genie delivers | Requirements beyond the Node.js installation |
 | --- | --- | --- |
 | Chat and draft plans | Structured plans with acceptance checks | [Configured inference](docs/providers.md) through GGUF, OpenAI-compatible, Anthropic or Ollama APIs |
 | Investigate evidence | Search, inferred links, source citations, next steps and exports | Approved analysis run and Node 24, optional Python 3.12 for AST extraction |
-| Compare runs | Added and removed observations with source locations | Two approved, readable snapshots and the CLI or MCP server |
+| Compare runs | Added and removed observations with source locations | Two approved, readable snapshots in Studio, CLI or MCP |
+| Build and play a maze | Seeded board, themes, collectible and path validation, offline HTML and reproducible JSON | Modern browser, no LLM or Docker |
+| Inspect file formats | Bounded source, package and binary declaration candidates | Approved manifest, subject to [format limits](docs/rea-comparison.md) |
 | Play Snake | Standalone browser game bundled with Genie | A modern browser |
 | Inspect authorized references | Evidence records, inferred relationships, limitations and unknowns from requirements, source, HAR, Playwright traces and JSON logs | Approved input manifest |
 | Generate software | Web, API, full-stack or library source using JavaScript, TypeScript or Python, with a verified build and manual release workflow | Configured inference, prepared Docker images and current advisory databases |

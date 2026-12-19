@@ -1,7 +1,13 @@
+import { Builder } from "./game.js";
+import type { Game } from "../src/games/index.js";
+import { CloudStudio, Login } from "./chat.js";
+import { cloud } from "./client.js";
+import { Trash2, History } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Plus,
+  Gamepad2,
   Boxes,
   Clapperboard,
   ArrowUp,
@@ -30,6 +36,7 @@ import "./studio.css";
 
 type Home = {
   models: string[];
+  windows: boolean;
   endpoint?: { provider: string; url: string; model: string };
   history: Wish[];
   active: string;
@@ -115,34 +122,25 @@ const ideas = [
   },
 ];
 function Spark() {
-  return (
-    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="ink" x2=".8" y2="1">
-          <stop stopColor="#e4d7ff" />
-          <stop offset=".5" stopColor="#b998ff" />
-          <stop offset="1" stopColor="#7556ec" />
-        </linearGradient>
-      </defs>
-      <path
-        fill="url(#ink)"
-        d="M30 3C34 24 37 27 56 32 37 36 34 40 30 61 25 40 22 37 3 32 22 27 25 24 30 3Z"
-      />
-      <path
-        fill="#e5d5ff"
-        d="M51 1q1 10 11 11-10 1-11 11-1-10-11-11Q50 11 51 1Z"
-      />
-    </svg>
-  );
+  return <img className="lamp" alt="" src="/lamp.svg" />;
 }
 function Results({ w }: { w: Wish }) {
   const url = (file: string) => "/file/" + w.id + "/" + file;
   const names = w.artifacts.map((a) => a.name),
+    game = names.find((n) => n === "game.html" || n === "snake.html"),
     movie = names.find((f) => /^result\.(mp4|webm)$/.test(f)),
     image = names.find((f) => /\.(jpg|png)$/.test(f)),
     audio = names.find((f) => /\.(wav|mp3)$/.test(f));
   return (
     <div className="results">
+      {game && (
+        <iframe
+          title="Play game"
+          className="play"
+          sandbox="allow-scripts"
+          src={"/play/" + w.id + "/" + game}
+        />
+      )}
       {movie ? (
         <video controls src={url(movie)} />
       ) : image ? (
@@ -189,8 +187,29 @@ function Studio({ home }: { home: Home }) {
   const [model, pick] = useState(""),
     [tokens, budget] = useState(home.budgets.maxTokens);
   const input = useRef<HTMLTextAreaElement>(null);
+  const [query, search] = useState(""),
+    [removing, remove] = useState(""),
+    [exports, erase] = useState(false);
+  async function deleteWishes() {
+    wait(true);
+    try {
+      await api("/history/delete", { id: removing, confirmed: true, exports });
+      update(await api<Home>("/home"));
+      if (removing === "all" || removing === view) navigate("");
+      remove("");
+    } catch (e) {
+      warn(failure(e));
+      remove("");
+    } finally {
+      erase(false);
+      wait(false);
+    }
+  }
   const w = data.history.find((v) => v.id === view);
-  function navigate(id: string) {
+  function navigate(id: string, record = true) {
+    if (record && id !== view)
+      history.pushState({ view: id }, "", location.pathname);
+    window.scrollTo(0, 0);
     open(id);
     toggle(false);
     warn("");
@@ -201,6 +220,24 @@ function Studio({ home }: { home: Home }) {
     useSkillRef("");
     nameSkill("");
   }
+  useEffect(() => {
+    history.replaceState({ view: home.initial ?? "" }, "", location.pathname);
+    const resize = () => {
+      if (window.innerWidth > 850) toggle(false);
+    };
+    window.addEventListener("resize", resize);
+    const back = (e: PopStateEvent) => navigate(e.state?.view ?? "", false);
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key === "Escape") toggle(false);
+    };
+    window.addEventListener("popstate", back);
+    window.addEventListener("keydown", dismiss);
+    return () => {
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("popstate", back);
+      window.removeEventListener("keydown", dismiss);
+    };
+  }, []);
   useEffect(() => {
     let stopped = false;
     const timer = setInterval(async () => {
@@ -216,7 +253,7 @@ function Studio({ home }: { home: Home }) {
       stopped = true;
     };
   }, []);
-  async function submit(path: string) {
+  async function submit(path: string, game?: Game) {
     wait(true);
     warn("");
     try {
@@ -226,19 +263,21 @@ function Studio({ home }: { home: Home }) {
         : undefined;
       const job = await api<Wish>(
         path,
-        path === "/wish"
-          ? {
-              text: w ? w.text + "\nRevision request: " + text : text,
-              approved,
-              mode,
-              seconds,
-              model: model || undefined,
-              tokens,
-              skill: skill || undefined,
-              create: create || undefined,
-              recipe,
-            }
-          : view,
+        game
+          ? { text: "Build " + game.title, approved: true, game }
+          : path === "/wish"
+            ? {
+                text: w ? w.text + "\nRevision request: " + text : text,
+                approved,
+                mode,
+                seconds,
+                model: model || undefined,
+                tokens,
+                skill: skill || undefined,
+                create: create || undefined,
+                recipe,
+              }
+            : view,
         files,
       );
       if (path !== "/cancel") {
@@ -254,9 +293,19 @@ function Studio({ home }: { home: Home }) {
   const nav = (
     <>
       <div className="brand">
-        <Spark />
-        Genie
-        <button className="mobile" onClick={() => toggle(false)}>
+        <button
+          className="brand-home"
+          aria-label="Genie home"
+          onClick={() => navigate("")}
+        >
+          <Spark />
+          Genie
+        </button>
+        <button
+          aria-label="Close menu"
+          className="mobile"
+          onClick={() => toggle(false)}
+        >
           <X />
         </button>
       </div>
@@ -264,10 +313,17 @@ function Studio({ home }: { home: Home }) {
         <Plus />
         New wish
       </button>
+      <button
+        aria-current={view === "game" ? "page" : undefined}
+        onClick={() => navigate("game")}
+      >
+        <Gamepad2 />
+        Game builder
+      </button>
       {views.map(([name, Icon]) => (
         <button
           key={name}
-          className={view === name ? "selected" : ""}
+          aria-current={view === name ? "page" : undefined}
           onClick={() => navigate(name)}
         >
           <Icon />
@@ -279,62 +335,165 @@ function Studio({ home }: { home: Home }) {
         Video editor
       </a>
       <button
+        aria-current={view === "skills" ? "page" : undefined}
         onClick={async () => {
-          update(await api<Home>("/home"));
-          navigate("skills");
+          try {
+            update(await api<Home>("/home"));
+            navigate("skills");
+          } catch (e) {
+            warn(failure(e));
+          }
         }}
       >
         <Boxes />
         Skill library
       </button>
-      <h4>Recent wishes</h4>
-      <div className="recent">
-        {data.history.map((a) => (
-          <button
-            key={a.id}
-            className={view === a.id ? "selected" : ""}
-            onClick={() => navigate(a.id)}
-          >
-            {a.status === "running" ? (
-              <LoaderCircle className="spin" />
-            ) : (
-              <MessageSquare />
-            )}
-            <span>{a.text}</span>
-          </button>
-        ))}
+      <div className="historyTitle">
+        <h4>Recent wishes</h4>
+        <button
+          disabled={!!data.active || busy || !data.history.length}
+          title="Clear all wish history"
+          aria-label="Clear all wish history"
+          onClick={() => remove("all")}
+        >
+          <Trash2 />
+        </button>
       </div>
-      <button className="settings" onClick={() => navigate("settings")}>
+      <input
+        className="historyFilter"
+        aria-label="Filter recent wishes"
+        type="search"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+        placeholder="Filter recent wishes"
+      />
+      <div className="recent">
+        {data.history
+          .filter((a) => a.text.toLowerCase().includes(query.toLowerCase()))
+          .map((a) => (
+            <div key={a.id} className="threadRow">
+              <button
+                key={a.id}
+                className={view === a.id ? "selected" : ""}
+                onClick={() => navigate(a.id)}
+              >
+                {a.status === "running" ? (
+                  <LoaderCircle className="spin" />
+                ) : (
+                  <MessageSquare />
+                )}
+                <span>{a.text}</span>
+              </button>
+              <button
+                disabled={busy || !!data.active || a.status === "running"}
+                title="Delete wish"
+                aria-label={"Delete wish " + a.text}
+                onClick={() => remove(a.id)}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          ))}
+      </div>
+      <button
+        aria-current={view === "settings" ? "page" : undefined}
+        className="settings"
+        onClick={() => navigate("settings")}
+      >
         <SlidersHorizontal />
         Settings
       </button>
     </>
   );
   const bench = views.some(([name]) => name === view);
-  const special = bench || view === "settings" || view === "skills";
+  const special =
+    view === "game" || bench || view === "settings" || view === "skills";
   return (
     <>
-      <aside className={menu ? "shown" : ""}>{nav}</aside>
-      <main>
+      {removing && (
+        <dialog
+          className="removal"
+          ref={(node) => {
+            if (node && !node.open) node.showModal();
+          }}
+          onCancel={() => {
+            remove("");
+            erase(false);
+          }}
+        >
+          <h2>
+            <History />{" "}
+            {removing === "all"
+              ? "Clear all wish history?"
+              : "Delete this wish?"}
+          </h2>
+          <p>
+            {removing === "all"
+              ? "This includes older wishes outside the recent list."
+              : data.history.find((a) => a.id === removing)?.text}
+          </p>
+          <p>
+            History and unshared inputs will be removed permanently. Independent
+            engineering runs and their inputs are preserved.
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={exports}
+              onChange={(e) => erase(e.target.checked)}
+            />{" "}
+            Also delete verified wish exports from disk
+          </label>
+          <div className="actions">
+            <button
+              disabled={busy}
+              onClick={() => {
+                remove("");
+                erase(false);
+              }}
+            >
+              Cancel
+            </button>
+            <button className="danger" disabled={busy} onClick={deleteWishes}>
+              Delete permanently
+            </button>
+          </div>
+        </dialog>
+      )}
+      {menu && (
+        <button
+          className="shade"
+          aria-label="Dismiss menu"
+          onClick={() => toggle(false)}
+        />
+      )}
+      <aside id="navigation" className={menu ? "shown" : ""}>
+        {nav}
+      </aside>
+      <main inert={menu}>
         <header>
           <button
             className="mobile"
             aria-label="Menu"
+            aria-expanded={menu}
+            aria-controls="navigation"
             onClick={() => toggle(true)}
           >
             <PanelLeft />
           </button>
           <span>{home.project.name}</span>
           <ChevronRight />
-          {bench
-            ? view
-            : special
-              ? view === "settings"
-                ? "Settings"
-                : "Skill library"
-              : w
-                ? "Wish details"
-                : "New wish"}
+          {view === "game"
+            ? "Game builder"
+            : bench
+              ? view
+              : special
+                ? view === "settings"
+                  ? "Settings"
+                  : "Skill library"
+                : w
+                  ? "Wish details"
+                  : "New wish"}
           <small>
             <i />
             {home.endpoint
@@ -343,7 +502,12 @@ function Studio({ home }: { home: Home }) {
           </small>
         </header>
         <section className={w || special ? "detail" : "welcome"}>
-          {bench ? (
+          {view === "game" ? (
+            <Builder
+              busy={busy || !!data.active}
+              build={(game) => submit("/wish", game)}
+            />
+          ) : bench ? (
             <Workbench
               endpoint={home.endpoint?.url}
               key={view}
@@ -428,7 +592,8 @@ function Studio({ home }: { home: Home }) {
                 <button
                   disabled={!create}
                   onClick={() => {
-                    open("");
+                    navigate("");
+                    nameSkill(create);
                     choose("data");
                   }}
                 >
@@ -463,6 +628,14 @@ function Studio({ home }: { home: Home }) {
           ) : w ? (
             <>
               <div className="request">{w.text}</div>
+              <button
+                className="deleteWish"
+                disabled={busy || !!data.active || w.status === "running"}
+                onClick={() => remove(w.id)}
+              >
+                <Trash2 />
+                Delete wish
+              </button>
               <div className="answer">
                 <Spark />
                 <h2>{w.stage}</h2>
@@ -471,7 +644,9 @@ function Studio({ home }: { home: Home }) {
               <div className="steps">
                 {w.steps.map((s, i) => (
                   <span key={i}>
-                    {i < w.steps.length - 1 || w.status === "completed" ? (
+                    {s === "failed" || s === "cancelled" ? (
+                      <X aria-label={s} />
+                    ) : i < w.steps.length - 1 || w.status === "completed" ? (
                       <Check />
                     ) : (
                       ""
@@ -491,50 +666,60 @@ function Studio({ home }: { home: Home }) {
                 </button>
               )}
               {w.status === "completed" && <Results w={w} />}
-              {w.status !== "running" && (
-                <div className="sheet">
-                  <h3>Follow up</h3>
-                  <textarea
-                    placeholder="Describe a change…"
-                    aria-label="Follow up"
-                    value={text}
-                    onChange={(e) => {
-                      write(e.target.value);
-                      approve(false);
-                    }}
-                  />
-                  <p>
-                    A new run uses the previous request and your changes.
-                    Reattach any files it needs.
-                  </p>
-                  <label className="approve">
-                    <input
-                      type="checkbox"
-                      checked={approved}
-                      onChange={(e) => approve(e.target.checked)}
+              {w.artifacts.some((a) => a.name === "game.html") ? (
+                <button onClick={() => navigate("game")}>
+                  <Gamepad2 />
+                  Build another maze
+                </button>
+              ) : (
+                w.status !== "running" && (
+                  <div className="sheet">
+                    <h3>Follow up</h3>
+                    <textarea
+                      placeholder="Describe a change…"
+                      aria-label="Follow up"
+                      value={text}
+                      onChange={(e) => {
+                        write(e.target.value);
+                        approve(false);
+                      }}
                     />
-                    I approve the combined request and these files.
-                  </label>
-                  <input
-                    aria-label="Reattach files"
-                    type="file"
-                    multiple
-                    onChange={(e) => {
-                      attach(Array.from(e.target.files ?? []));
-                      approve(false);
-                    }}
-                  />
-                  <button
-                    className="new"
-                    disabled={
-                      !approved || busy || !text.trim() || !!data.active
-                    }
-                    onClick={() => submit("/wish")}
-                  >
-                    Send follow-up
-                    <ChevronRight />
-                  </button>
-                </div>
+                    <p>
+                      A new run uses the previous request and your changes.
+                      Reattach any files it needs.
+                    </p>
+                    <label className="approve">
+                      <input
+                        type="checkbox"
+                        checked={approved}
+                        onChange={(e) => approve(e.target.checked)}
+                      />
+                      {home.endpoint
+                        ? "I approve sending the combined request and attachment-derived data to " +
+                          home.endpoint.url
+                        : "I approve the combined request and these files."}
+                    </label>
+                    <input
+                      aria-label="Reattach files"
+                      type="file"
+                      multiple
+                      onChange={(e) => {
+                        attach(Array.from(e.target.files ?? []));
+                        approve(false);
+                      }}
+                    />
+                    <button
+                      className="new"
+                      disabled={
+                        !approved || busy || !text.trim() || !!data.active
+                      }
+                      onClick={() => submit("/wish")}
+                    >
+                      Send follow-up
+                      <ChevronRight />
+                    </button>
+                  </div>
+                )
               )}
             </>
           ) : (
@@ -546,8 +731,9 @@ function Studio({ home }: { home: Home }) {
                 What would you like to <em>create?</em>
               </h1>
               <p>
-                Describe your wish, attach your files, and build on this
-                machine.
+                {home.windows
+                  ? "Build a game, investigate files or draft a plan with your assistant."
+                  : "Describe your wish and attach the files it needs."}
               </p>
             </div>
           )}
@@ -577,7 +763,8 @@ function Studio({ home }: { home: Home }) {
                       (e.ctrlKey || e.metaKey) &&
                       approved &&
                       text.trim() &&
-                      !busy
+                      !busy &&
+                      !data.active
                     )
                       void submit("/wish");
                   }}
@@ -600,6 +787,7 @@ function Studio({ home }: { home: Home }) {
                       onClick={() => {
                         nameSkill("");
                         useSkillRef("");
+                        approve(false);
                       }}
                     >
                       {create || skill.slice(0, 20)}
@@ -668,6 +856,13 @@ function Studio({ home }: { home: Home }) {
                   </button>
                 </div>
               </div>
+              {home.windows && mode !== "auto" && (
+                <p>
+                  Full software builds, media exports and table skills require
+                  the Linux toolchain. Use Game builder for a playable maze or
+                  AI assistant for a plan.
+                </p>
+              )}
               <label className="approve">
                 <input
                   type="checkbox"
@@ -680,20 +875,37 @@ function Studio({ home }: { home: Home }) {
                   : "I authorize this wish and its attachments for local use."}
               </label>
               <div className="ideas">
-                {ideas.map(({ name, icon: Icon, text, mode }) => (
-                  <button
-                    key={name}
-                    onClick={() => {
-                      navigate("");
-                      write(text);
-                      choose(mode);
-                      input.current?.focus();
-                    }}
-                  >
-                    <Icon />
-                    {name}
-                  </button>
-                ))}
+                <button onClick={() => navigate("game")}>
+                  <Gamepad2 />
+                  Build a game
+                </button>
+                {home.windows ? (
+                  <>
+                    <button onClick={() => navigate("AI assistant")}>
+                      <MessageSquare />
+                      Draft a plan
+                    </button>
+                    <button onClick={() => navigate("Investigation")}>
+                      <Boxes />
+                      Investigate files
+                    </button>
+                  </>
+                ) : (
+                  ideas.map(({ name, icon: Icon, text, mode }) => (
+                    <button
+                      key={name}
+                      onClick={() => {
+                        navigate("");
+                        write(text);
+                        choose(mode);
+                        input.current?.focus();
+                      }}
+                    >
+                      <Icon />
+                      {name}
+                    </button>
+                  ))
+                )}
               </div>
             </>
           )}
@@ -717,7 +929,20 @@ function Studio({ home }: { home: Home }) {
   );
 }
 const root = createRoot(document.getElementById("root")!);
+let expired = false;
+if (cloud)
+  window.addEventListener("genie-login", () => {
+    expired = true;
+    root.render(<Login />);
+  });
 login()
-  .then(() => api<Home>("/home"))
-  .then((home) => root.render(<Studio home={home} />))
-  .catch((e) => root.render(<p role="alert">{failure(e)}</p>));
+  .then(() => api<Home | Parameters<typeof CloudStudio>[0]["home"]>("/home"))
+  .then((home) => {
+    if (!expired)
+      root.render(
+        "cloud" in home ? <CloudStudio home={home} /> : <Studio home={home} />,
+      );
+  })
+  .catch((e) => {
+    if (!expired) root.render(<p role="alert">{failure(e)}</p>);
+  });

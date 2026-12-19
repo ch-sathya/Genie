@@ -1,6 +1,6 @@
 # Configure inference
 
-Genie uses the process environment of the CLI, Studio or MCP server. Set variables before launching that process. No environment file is loaded automatically. The default uses the GGUF configuration in `genie.config.json`. Choosing an API provider explicitly overrides the GGUF settings, including its offline flag, for this process. There is no automatic fallback.
+Genie uses the process environment of the CLI, Studio or MCP server. Set variables before launching that process. No environment file is loaded automatically. The default uses the GGUF configuration in `genie.config.json`. Choosing an API provider explicitly overrides the GGUF settings, including its offline flag, for this process. API selection never falls back to the desktop GGUF. The bundled 3B native path can retry the installed 1.5B model on loading or memory errors. See [model sizing](../MODELS.md) and [cloud-specific restrictions](../DEPLOYMENT.md).
 
 | GENIE_PROVIDER | Protocol | Default full endpoint |
 | --- | --- | --- |

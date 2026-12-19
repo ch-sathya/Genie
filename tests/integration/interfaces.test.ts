@@ -1,3 +1,4 @@
+import "../isolated.js";
 import { studio } from "../../src/studio/server.js";
 import { it, expect } from "vitest";
 import { Client } from "@modelcontextprotocol/client";

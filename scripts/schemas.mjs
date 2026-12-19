@@ -1,3 +1,4 @@
+import { Game } from "../dist/games/index.js";
 import { Recipe } from "../dist/media/types.js";
 import { Definition } from "../dist/skills/index.js";
 import { Request } from "../dist/wishes/types.js";
@@ -9,6 +10,7 @@ import { contracts } from "../dist/contracts/index.js";
 for (const [name, schema] of Object.entries({
   config: Config,
   recipe: Recipe,
+  game: Game,
   skill: Definition,
   wish: Request,
   manifest: Manifest,

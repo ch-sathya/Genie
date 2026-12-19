@@ -151,6 +151,14 @@ export const contracts = {
     z.object({
       ready: z.boolean(),
       modelValid: z.boolean(),
+      gguf: z
+        .object({
+          bytes: z.number(),
+          version: z.number(),
+          tensors: z.string(),
+          metadata: z.string(),
+        })
+        .optional(),
       provider: z.string(),
       model: z.string(),
       endpoint: z.string().optional(),

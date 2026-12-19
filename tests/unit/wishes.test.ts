@@ -1,3 +1,4 @@
+import "../isolated.js";
 import { it, expect } from "vitest";
 import { existsSync } from "node:fs";
 import { approveWish, validated, job } from "../../src/wishes/approval.js";

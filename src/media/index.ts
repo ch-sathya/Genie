@@ -1,3 +1,4 @@
+import { encodeGLB } from "./glb.js";
 import { join } from "node:path";
 import { atomic, save, home, ensure, readBounded } from "../domain/fs.js";
 import { native } from "../sandbox/index.js";
@@ -74,6 +75,21 @@ export async function render(
           p.objects.every((o) => o.scale.every((v) => v > 0)),
         "Invalid scene geometry",
       );
+      if (process.platform === "win32" && p.format === "glb") {
+        s.throwIfAborted();
+        ensure(
+          p.objects.every((o) => o.spin === 0),
+          "Windows GLB export supports static models only. Use spin 0.",
+        );
+        atomic(join(dir, "scene.glb"), encodeGLB(p));
+        return {
+          delivery: ["scene.glb", ...delivery],
+          checks: [
+            ...checks,
+            "Self-contained static GLB with " + p.objects.length + " meshes",
+          ],
+        };
+      }
       await native(
         "blender",
         dir,

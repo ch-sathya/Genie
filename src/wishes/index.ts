@@ -34,21 +34,33 @@ import {
   SkillName,
   SkillRef,
 } from "../skills/index.js";
-import { Graphic, Scene, Timeline, AudioMix, Recipe } from "../media/types.js";
+import { lionPrompt, seatedLion } from "../media/lion.js";
+import {
+  Graphic,
+  SceneDraft,
+  Timeline,
+  AudioMix,
+  Recipe,
+} from "../media/types.js";
 import { render, limit } from "../media/index.js";
 import { inspect } from "../media/mix.js";
 import { job, validated } from "./approval.js";
 import { Wish, Mode, bundledSnake } from "./types.js";
+import { buildGame, example } from "../games/index.js";
 import { archive, packageEditor } from "./package.js";
 
-export const status = (id: string) => Wish.parse(json(job(id)));
-export function history() {
+export const status = (id: string) => {
+  const w = Wish.parse(json(job(id)));
+  ensure(w.id === id, "Wish identity mismatch");
+  return w;
+};
+export function history(count = 100) {
   const dir = privateFile("wishes");
   return (existsSync(dir) ? readdirSync(dir) : [])
     .filter((id) => runId.safeParse(id).success && existsSync(job(id)))
     .map(status)
     .sort((a, b) => b.created.localeCompare(a.created))
-    .slice(0, 100);
+    .slice(0, count);
 }
 export function cancelWish(id: string) {
   ensure(status(id).status === "running", "No active wish");
@@ -152,8 +164,21 @@ export async function executeWish(
     const text = cleanTerms(r.text, c.branding.forbiddenTerms);
     let ref = r.skill,
       name = r.create;
+    const game =
+      r.game ??
+      (!w.run &&
+      r.mode === "auto" &&
+      !files.length &&
+      !r.skill &&
+      !r.create &&
+      !r.recipe &&
+      /^(?:(?:make|create|build|play)\s+)?(?:a\s+)?(?:simple\s+)?(?:maze\s+)?game[.!?]*$/i.test(
+        text.trim(),
+      )
+        ? example
+        : undefined);
     const preset = !w.run && bundledSnake(r, files.length);
-    if (preset) w.mode = "software";
+    if (preset || game) w.mode = "software";
     if (w.mode === "auto") {
       step("Matching local capabilities");
       const choice = await model.ask(
@@ -205,7 +230,21 @@ export async function executeWish(
     }
     reset();
     let delivery: string[] = [];
-    if (preset) {
+    if (game) {
+      step("Building playable maze");
+      ensure(
+        !restricted(game.title, c.branding.forbiddenTerms),
+        "Restricted game title",
+      );
+      const { html } = buildGame(game);
+      atomic(join(work, "game.html"), html);
+      save(join(work, "game.json"), game);
+      delivery = ["game.html", "game.json"];
+      w.checks = [
+        "Validated maze settings",
+        "All collectibles and exit reachable",
+      ];
+    } else if (preset) {
       step("Checking bundled Snake game");
       const source = readBounded(safe(home, "examples/snake.html"), 100000)
         .toString("utf8")
@@ -339,7 +378,7 @@ export async function executeWish(
         graphic: Graphic,
         video: Timeline,
         audio: AudioMix,
-        scene: Scene,
+        scene: SceneDraft,
       }[mode];
       const names = files.map((f) => f.name);
       ensure(
@@ -364,8 +403,13 @@ export async function executeWish(
           step("Designing " + mode + " project");
           const recipe = Recipe.parse(
             r.recipe ??
+              (mode === "scene" && lionPrompt(text)
+                ? seatedLion()
+                : undefined) ??
               (await model.ask(
-                "Return an original version 1 project. Use zero-based asset indices, seconds, pixel coordinates and default 1280x720 at 24 fps. Use the requested format. For video positions are offsets from center. For graphics text height is font size. Avoid existing trademarks.",
+                mode === "scene"
+                  ? "Design a version 1 scene using numeric XYZ triples in Blender coordinates, Z up. Use positive scales and zero spin for static models. Default to glb format for models unless another format is requested. Use width and height 1024. Avoid existing trademarks."
+                  : "Return an original version 1 project. Use zero-based asset indices, seconds, pixel coordinates and default 1280x720 at 24 fps. Use the requested format. For video positions are offsets from center. For graphics text height is font size. Avoid existing trademarks.",
                 {
                   text,
                   meta,

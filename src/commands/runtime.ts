@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { settings } from "../authorization/index.js";
 import { checkCredentials } from "../inference/endpoint.js";
-import { weights } from "../inference/index.js";
+import { inspectWeights } from "../inference/index.js";
 import { ensure, home, privateFile } from "../domain/fs.js";
 import { docker, images, readiness, mount } from "../sandbox/index.js";
 import { db, currentDB } from "../security/index.js";
@@ -12,6 +12,7 @@ export async function doctor() {
   const warnings: string[] = [];
   const c = settings();
   const native = c.inference.runtime === "native";
+  let gguf: ReturnType<typeof inspectWeights>["info"] | undefined;
   let modelValid = false,
     inference = false,
     dockerReady = false,
@@ -43,7 +44,7 @@ export async function doctor() {
       checkCredentials(c.endpoint);
       inference = true;
     } else {
-      weights(c);
+      gguf = inspectWeights(c).info;
       modelValid = true;
       if (native) {
         const { getLlama } = await import("node-llama-cpp");
@@ -110,6 +111,7 @@ export async function doctor() {
       creative: !warnings.some((w) => w.startsWith("Creative tool")),
     },
     modelValid,
+    gguf,
     provider: c.endpoint?.provider ?? "llama.cpp",
     model: c.endpoint?.model ?? c.inference.modelPath,
     endpoint: c.endpoint?.url,

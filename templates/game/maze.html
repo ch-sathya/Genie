@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Orbit Maze</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#22213e,#0a0b15 72%);color:#fcfaff;min-height:100svh;display:grid;place-items:center;font:15px/1.45 system-ui,sans-serif;--accent:#b398ff}
+main{width:min(94vw,550px,max(268px,calc(100svh - 242px)));padding:10px}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+small{color:var(--accent);font:700 11px monospace;letter-spacing:2px}
+h1{font-size:clamp(20px,4vw,30px);letter-spacing:-.05em;line-height:1.1;margin:5px 0 12px;overflow-wrap:anywhere}
+output{font:700 14px monospace;white-space:nowrap;text-align:right;line-height:1.6}
+canvas{display:block;width:100%;border-radius:18px;background:#121425;border:1px solid #464764;touch-action:none}
+p{color:#c7c8df;font-size:13px;text-align:center;margin:10px 0;min-height:20px}
+button{color:inherit;font:600 14px system-ui;border:1px solid #42435b;background:#202238;cursor:pointer;border-radius:12px;padding:10px;touch-action:manipulation}
+button:hover,button:focus-visible{border-color:var(--accent)}
+nav{justify-content:center}nav button{font-size:20px;min-width:46px;line-height:24px}
+footer{margin-top:10px;color:#a6aacb;font-size:12px}footer button{color:var(--accent)}
+</style>
+<main>
+<header><div><small>GENIE / ARCADE</small><h1></h1></div><output></output></header>
+<canvas width="800" height="800" aria-label="Move the white astronaut to collect every diamond and reach the gold portal"></canvas>
+<p role="status"></p>
+<nav aria-label="Move"><button aria-label="Left">&#8592;</button><button aria-label="Up">&#8593;</button><button aria-label="Down">&#8595;</button><button aria-label="Right">&#8594;</button></nav>
+<footer><span>Arrows, WASD or swipe</span><button id="restart">Restart</button></footer>
+</main>
+<script>
+"use strict";
+const level=__LEVEL__;
+const {n,start,exit}=level,open=new Set(level.open);
+const $=s=>document.querySelector(s),canvas=$("canvas"),ctx=canvas.getContext("2d");
+const [accent,wall]=({aurora:["#bf9bff","#443667"],sunset:["#ff9471","#693547"],lagoon:["#4be6d0","#20485b"]})[level.theme];
+document.title=$("h1").textContent=level.title;document.body.style.setProperty("--accent",accent);
+const cell=800/n;
+let player,moves,gems,won;
+function reset(){player=start;moves=0;gems=new Set(level.gems);won=false;paint()}
+function disk(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function paint(){
+ ctx.setTransform(cell,0,0,cell,0,0);ctx.clearRect(0,0,n,n);
+ for(let i=0;i<n*n;i++){
+ const x=i%n,y=Math.floor(i/n);
+ ctx.save();ctx.translate(x+.5,y+.5);
+ if(!open.has(i)){
+ ctx.fillStyle=wall;ctx.beginPath();ctx.roundRect(-.46,-.46,.92,.92,.16);ctx.fill();
+ ctx.fillStyle="#ffffff18";ctx.fillRect(-.32,-.43,.64,.04);
+ }else if(i===exit){
+ disk(0,0,.39,"#ffd66e");disk(0,0,.28,"#151524");disk(0,0,.16,gems.size?"#664e30":"#fff0a2")
+ }else if(gems.has(i)){
+ ctx.rotate(Math.PI/4);ctx.fillStyle=accent;ctx.shadowBlur=20;ctx.shadowColor=accent;ctx.fillRect(-.22,-.22,.44,.44);ctx.fillStyle="#ffffffa0";ctx.fillRect(-.18,-.18,.16,.16)
+ }else disk(0,0,.037,"#595878");
+ if(i===player){
+ disk(0,0,.34,"#f9fcff");ctx.fillStyle="#212337";ctx.beginPath();ctx.roundRect(-.24,-.14,.48,.26,.13);ctx.fill();disk(.11,-.05,.045,"#73fded");disk(-.08,-.05,.045,"#73fded");
+ }
+ ctx.restore();
+ }
+ $("output").innerText=(level.gems.length-gems.size)+" / "+level.gems.length+" gems\n"+moves+" moves";
+ $("p").textContent=won?"You escaped in "+moves+" moves!":gems.size?"Collect the diamonds to unlock the gold portal.":"Portal unlocked! Reach the gold ring.";
+}
+function move(d){
+ if(won||!open.has(player+d))return;
+ player+=d;moves++;gems.delete(player);won=player===exit&&!gems.size;paint()
+}
+document.querySelectorAll("nav button").forEach((b,i)=>b.onclick=()=>move([-1,-n,n,1][i]));
+$("#restart").onclick=reset;
+window.addEventListener("keydown",e=>{
+ const d={arrowleft:-1,a:-1,arrowright:1,d:1,arrowup:-n,w:-n,arrowdown:n,s:n}[e.key.toLowerCase()];
+ if(d){e.preventDefault();move(d)}
+ if(e.key.toLowerCase()==="r")reset()
+});
+let touch;
+canvas.onpointerdown=e=>{touch=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
+canvas.onpointerup=e=>{if(!touch)return;const x=e.clientX-touch[0],y=e.clientY-touch[1];touch=null;if(Math.max(Math.abs(x),Math.abs(y))>10)move(Math.abs(x)>Math.abs(y)?Math.sign(x):Math.sign(y)*n)};
+reset();
+</script>
+</html>

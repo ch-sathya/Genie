@@ -108,6 +108,23 @@ export const Scene = z.strictObject({
     .min(1)
     .max(64),
 });
+// llama.cpp supports homogeneous array items more reliably than tuple schemas.
+const coordinates = z.array(position).length(3);
+export const SceneDraft = Scene.extend({
+  camera: coordinates.catch([5, -7, 4]),
+  light: coordinates.catch([3, -4, 6]),
+  objects: z
+    .array(
+      Scene.shape.objects.element.extend({
+        location: coordinates,
+        spin: position.default(0),
+        rotation: coordinates.default([0, 0, 0]),
+        scale: coordinates.default([1, 1, 1]),
+      }),
+    )
+    .min(1)
+    .max(64),
+});
 export const Recipe = z.discriminatedUnion("kind", [
   Timeline,
   AudioMix,

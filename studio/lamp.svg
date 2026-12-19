@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+<title>Genie lamp</title>
+<defs><linearGradient id="mist" x2=".8" y2="1"><stop stop-color="#84eee6"/><stop offset=".6" stop-color="#b7a0ff"/><stop offset="1" stop-color="#8564f4"/></linearGradient><linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff5be"/><stop offset="1" stop-color="#ffad49"/></linearGradient></defs>
+<path fill="url(#mist)" d="M12 48C-3 23 33 34 28 15 47-5 69 10 59 29 52 42 34 38 26 30 21 35 10 36 12 48Z"/>
+<path fill="#201938" d="M32 18Q43 23 57 16C58 37 32 37 32 18Z"/>
+<path stroke="#ccfffc" stroke-linecap="round" stroke-width="3" d="M39 23v3m10-3v3"/>
+<path fill="#ffe9a3" d="M66 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+<path stroke="#ffb95a" stroke-width="4" d="M54 49c14-13 27 6 2 8"/>
+<path fill="url(#gold)" d="M4 44q13 5 24 5h34Q58 64 47 65l6 7H28l7-7Q25 63 21 56L4 47Zm23 2q3-5 12-5v-3h5v3q8 0 12 5Z"/>
+<path stroke="#9e5324" stroke-width="2" d="M28 54q14 6 27 0"/>
+</svg>

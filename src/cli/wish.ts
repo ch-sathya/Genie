@@ -15,6 +15,7 @@ export function wishCli(
     approve: true;
     file?: string[];
     recipe?: string;
+    game?: string;
     skill?: string;
     mode?: string;
     seconds?: number;
@@ -49,6 +50,7 @@ export function wishCli(
         tokens: o.tokens,
         model: o.model,
         recipe: load(o.recipe),
+        game: load(o.game),
         skill: o.skill,
         definition: load(o.definition),
       },
@@ -78,6 +80,10 @@ export function wishCli(
       "--mode <mode>",
       "auto, software, editor, graphic, scene, video, audio or data",
     )
+    .option(
+      "--game <json>",
+      "Build a standalone maze from a game configuration",
+    )
     .option("--recipe <json>", "A versioned creative project")
     .option("--skill <ref>", "Use a verified skill version")
     .action((text, o) => launch(text, o));
@@ -102,7 +108,7 @@ export function wishCli(
   for (const name of ["serve", "preview"]) {
     const command = cli
       .command(name)
-      .option("--port <port>", "Local port", Number, 4317);
+      .option("--port <port>", "Listening port (default PORT or 4317)", Number);
     if (name === "preview") command.requiredOption("--run <uuid>");
     command.action(async (o) => {
       if (o.run) status(o.run);

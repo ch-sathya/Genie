@@ -1140,6 +1140,30 @@
         "modelValid": {
           "type": "boolean"
         },
+        "gguf": {
+          "type": "object",
+          "properties": {
+            "bytes": {
+              "type": "number"
+            },
+            "version": {
+              "type": "number"
+            },
+            "tensors": {
+              "type": "string"
+            },
+            "metadata": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "bytes",
+            "version",
+            "tensors",
+            "metadata"
+          ],
+          "additionalProperties": false
+        },
         "provider": {
           "type": "string"
         },

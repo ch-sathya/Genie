@@ -522,3 +522,149 @@ aside {
   cursor: pointer;
   color: var(--accent);
 }
+
+.brand .brand-home {
+  margin: 0;
+  padding: 0;
+  color: white;
+  letter-spacing: -1px;
+}
+.brand .brand-home:hover {
+  background: none;
+}
+aside button[aria-current="page"] {
+  background: #282531;
+  color: #e4dafa;
+}
+button:focus-visible,
+a:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+input:focus-visible,
+.tools label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+aside > * {
+  flex-shrink: 0;
+}
+.recent {
+  min-height: 64px;
+}
+.shade {
+  display: none;
+}
+@media (max-width: 850px) {
+  .shade,
+  .shade:hover {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #06060acc;
+    width: 100%;
+    z-index: 1;
+  }
+  .brand .mobile {
+    margin-left: auto;
+  }
+  .mobile svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+.builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.builder label {
+  display: block;
+  color: #cfc9df;
+}
+.builder label input,
+.builder label select {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px;
+  margin: 5px 0 12px;
+}
+.builder .preview svg[role="img"] {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #131321;
+  border-radius: 14px;
+  stroke-width: 0;
+}
+.builder .preview button {
+  margin: 12px auto 0;
+}
+.bench .builder button.make {
+  justify-content: center;
+  font-weight: 650;
+  color: #1b1330;
+  background: #bda2ff;
+}
+.play {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  width: 100%;
+  height: clamp(560px, 82dvh, 800px);
+  background: #101014;
+}
+header,
+footer,
+.approve {
+  overflow-wrap: anywhere;
+}
+.sheet input,
+.sheet select,
+.sheet button,
+.chips button,
+.downloads a,
+.bench button,
+.library > * {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .builder {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .builder .preview svg[role="img"] {
+    max-width: 235px;
+    margin: auto;
+  }
+  .sheet {
+    padding: 14px;
+  }
+  .sheet input {
+    max-width: calc(100% - 8px);
+  }
+  header small {
+    display: none;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+  .bench .actions input {
+    width: 100%;
+    min-width: 0;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .tools select {
+    max-width: 52%;
+  }
+  .play {
+    height: 600px;
+  }
+  .steps span {
+    max-width: 100%;
+  }
+}

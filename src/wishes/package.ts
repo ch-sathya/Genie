@@ -48,6 +48,9 @@ export async function packageEditor(
     "studio/editor.css",
     "scripts/editor.mjs",
     "src/studio/http.ts",
+    "src/studio/deployment.ts",
+    "src/inference/endpoint.ts",
+    "src/media/glb.ts",
     "src/studio/portable.ts",
     "src/media/types.ts",
     "src/media/index.ts",
@@ -62,7 +65,7 @@ export async function packageEditor(
   );
   const packages = Object.fromEntries(
     Object.entries(lock.packages).filter(([key]) =>
-      /^node_modules\/(@esbuild\/[^/]+|esbuild|lucide-react|react|react-dom|scheduler|zod)$/.test(
+      /^node_modules\/(@esbuild\/[^/]+|esbuild|lucide-react|react|react-dom|scheduler|three|zod)$/.test(
         key,
       ),
     ),

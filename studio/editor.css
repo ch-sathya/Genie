@@ -259,3 +259,97 @@ header {
     display: none;
   }
 }
+
+.studio-link {
+  font-weight: 600;
+  color: #d7c4ff;
+  text-decoration: none;
+  padding: 9px 0;
+}
+button:focus-visible,
+a:focus-visible,
+.load:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 860px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header,
+  footer {
+    padding: 10px 12px;
+  }
+  header strong {
+    margin: 0;
+  }
+  header {
+    gap: 6px;
+  }
+  .controls {
+    flex-wrap: wrap;
+  }
+  .done {
+    flex-wrap: wrap;
+  }
+  aside,
+  article,
+  section {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  header {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 8px;
+  }
+  header .go {
+    grid-column: 1/-1;
+    width: 100%;
+    justify-content: center;
+  }
+  header strong {
+    justify-self: center;
+    font-size: 14px;
+  }
+  footer .controls:not(:first-child) {
+   display:grid;
+   grid-template-columns:repeat(3,minmax(0,1fr));
+   align-items:end;
+   padding-top:8px;
+   border-top:1px solid #343540;
+  }
+  footer .controls:not(:first-child) input:first-child{grid-column:span 2}
+  footer .controls:not(:first-child) label,
+  footer .controls:not(:first-child) input{width:100%;min-width:0}
+  footer .controls:not(:first-child) input[type=color]{height:38px;padding:4px}
+  footer .controls:first-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr 40px;
+  }
+  footer .controls strong {
+    grid-column: 1/-1;
+  }
+  footer .controls button {
+    justify-content: center;
+  }
+  footer .controls button[aria-label="Delete clip"] {
+    grid-row: 2/4;
+    grid-column: 3;
+    height: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  aside {
+    max-height: none;
+  }
+  header .studio-link {
+    white-space: nowrap;
+  }
+  footer .controls strong {
+    justify-content: flex-start;
+  }
+}

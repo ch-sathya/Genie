@@ -1,4 +1,5 @@
 import { fromBufferPromise } from "yauzl";
+import { inspection, inspectAsset } from "./inspect.js";
 import { extname } from "node:path";
 import { ensure, hash } from "../domain/fs.js";
 import type { Asset } from "../domain/types.js";
@@ -6,11 +7,19 @@ import type { Asset } from "../domain/types.js";
 export async function expand(assets: Asset[]) {
   const files: Asset[] = [],
     skipped: string[] = [];
+  let nestedPackages = 0;
   let left = 48 * 1024 * 1024,
     count = 0;
-  function add(a: Asset) {
+  async function add(a: Asset) {
+    if (inspection(a.path)) {
+      ensure(a.role === "reference", "Unsupported requirement format");
+      if (inspection(a.path) === "package inventory")
+        ensure(++nestedPackages <= 16, "Package inventory limit");
+      files.push(await inspectAsset(a));
+      return;
+    }
     if (
-      !/\.(md|txt|json|ya?ml|har|trace|network|jsonl|[cm]?[jt]sx?|py)$/i.test(
+      !/\.(md|txt|json|ya?ml|har|trace|network|jsonl|[cm]?[jt]sx?|py|html?|css|map|java|kt|cs|go|rs)$/i.test(
         a.path,
       )
     ) {
@@ -24,7 +33,7 @@ export async function expand(assets: Asset[]) {
   for (const a of assets) {
     if (a.role === "logo") continue;
     if (extname(a.path).toLowerCase() !== ".zip") {
-      add(a);
+      await add(a);
       continue;
     }
     const zip = await fromBufferPromise(a.bytes, {
@@ -70,7 +79,12 @@ export async function expand(assets: Asset[]) {
         }
         ensure(n === e.uncompressedSize, "Truncated archive entry");
         const bytes = Buffer.concat(chunks);
-        add({ ...a, path: a.path + "!/" + name, bytes, hash: hash(bytes) });
+        await add({
+          ...a,
+          path: a.path + "!/" + name,
+          bytes,
+          hash: hash(bytes),
+        });
       }
     } finally {
       zip.close();

@@ -23,7 +23,7 @@ import {
 } from "../sandbox/index.js";
 import type { State, Model, Settings } from "../domain/types.js";
 
-export function weights(c: Settings) {
+export function inspectWeights(c: Settings) {
   const file = local(c.inference.modelPath.replace(/^\.\//, ""));
   ensure(
     file.endsWith(".gguf") &&
@@ -34,18 +34,29 @@ export function weights(c: Settings) {
   );
   const fd = openSync(file, "r");
   try {
-    const header = Buffer.alloc(8);
+    const header = Buffer.alloc(24);
     ensure(
-      readSync(fd, header) === 8 &&
+      readSync(fd, header) === 24 &&
         header.toString("ascii", 0, 4) === "GGUF" &&
         [2, 3].includes(header.readUInt32LE(4)) &&
         statSync(file).size > 24,
       "Invalid GGUF header. Check model download.",
     );
+    return {
+      file,
+      info: {
+        bytes: statSync(file).size,
+        version: header.readUInt32LE(4),
+        tensors: header.readBigUInt64LE(8).toString(),
+        metadata: header.readBigUInt64LE(16).toString(),
+      },
+    };
   } finally {
     closeSync(fd);
   }
-  return file;
+}
+export function weights(c: Settings) {
+  return inspectWeights(c).file;
 }
 function post(
   socketPath: string,
@@ -99,24 +110,35 @@ export function configuredModel(
       c.inference.runtime === "native" &&
       (c.inference.contextSize ?? 4096) <= 4096,
     async ask<T>(system: string, data: unknown, schema: z.ZodType<T>) {
-      const file = weights(c),
-        signal = AbortSignal.any([
-          outer,
-          AbortSignal.timeout(c.budgets.commandSeconds * 1000),
-        ]);
+      const signal = AbortSignal.any([
+        outer,
+        AbortSignal.timeout(c.budgets.commandSeconds * 1000),
+      ]);
       if (c.inference.runtime === "native") {
         const { nativeAsk } = await import("./native.js");
-        return nativeAsk(
-          c,
-          file,
-          state,
-          signal,
-          checkpoint,
-          system,
-          data,
-          schema,
-        );
+        const ask = (file: string) =>
+          nativeAsk(c, file, state, signal, checkpoint, system, data, schema);
+        try {
+          return await ask(weights(c));
+        } catch (error) {
+          if (
+            signal.aborted ||
+            c.inference.modelPath !== "./models/coder3.gguf" ||
+            !/memory|allocat|load model|missing gguf|gguf header|load the model/i.test(
+              String(error),
+            )
+          )
+            throw error;
+          console.warn("Local 3B unavailable. Retrying with 1.5B Instruct.");
+          return ask(
+            weights({
+              ...c,
+              inference: { ...c.inference, modelPath: "./models/model.gguf" },
+            }),
+          );
+        }
       }
+      const file = weights(c);
       await readiness(signal);
       const prompt = JSON.stringify(data);
       const jsonSchema = z.toJSONSchema(schema, { target: "draft-7" });

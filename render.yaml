@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: genie-studio
+    runtime: node
+    numInstances: 1
+    buildCommand: npm ci --ignore-scripts --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: GENIE_DEPLOYMENT
+        value: cloud
+      - key: HOST
+        value: "0.0.0.0"
+      - key: GENIE_AUTH_SECRET
+        generateValue: true
